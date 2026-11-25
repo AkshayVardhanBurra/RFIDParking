@@ -31,6 +31,9 @@ void fsmUpdate() {
       Serial.println(lastName);
       break;
     }
+    case ParkingState::Authenticating: {
+      break;
+    }
     case ParkingState::Register: {
       break;
     }
