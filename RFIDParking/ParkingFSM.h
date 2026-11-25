@@ -7,8 +7,8 @@ enum class ParkingState {
   Waiting
 };
 
-void fsmInit(void);
+void fsmInit();
 
-void fsmUpdate(void);
+void fsmUpdate();
 
-ParkingState fsmGetState(void);
+ParkingState fsmGetState();
