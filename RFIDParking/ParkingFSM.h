@@ -2,9 +2,10 @@
 
 enum class ParkingState {
   Idle,
+  Reading,
   Register,
   Allocate,
-  Waiting
+  Cooldown
 };
 
 void fsmInit();
