@@ -2,7 +2,8 @@
 
 #include <MFRC522.h>
 #include <SPI.h>
-#include <string.h>
+
+#include "CardUid.h"
 
 extern MFRC522 mfrc522;
 extern MFRC522::MIFARE_Key key;
