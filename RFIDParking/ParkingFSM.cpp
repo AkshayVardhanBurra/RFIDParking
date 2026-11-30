@@ -3,16 +3,21 @@
 #include "CardUid.h"
 #include "RFID.h"
 
-static fsm::State currentState;
+namespace {
+fsm::State currentState;
+
+// User context carried between state changes
+CardUid currentUid;
+String firstName;
+String lastName;
+CardUid uid;
+}  // namespace
 
 void fsm::init() {
-  currentState = fsm::State::Idling;
+  currentState = State::Idling;
 }
 
 void fsm::update() {
-  String firstName;
-  String lastName;
-  CardUid uid;
   switch (currentState) {
     case State::Idling: {
       bool tapStatus = isCardTapped();
