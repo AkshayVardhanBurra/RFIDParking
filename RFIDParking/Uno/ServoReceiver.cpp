@@ -1,27 +1,38 @@
-// Peripherals used: HC-05 Bluetooth and Servo
-// HC-05 BT Pins: Connected to Serial pins 0 and 1 
-// Servo Pins: Pin 9
+
+#include <Arduino.h>
 #include <Servo.h>
+#include "ServoReceiver.h"
 
 #define BT Serial
 #define SERVO_PIN 9
 
 // Pulse widths in microseconds
 #define PULSE_MIN 500
-#define PULSE_MID 1500
 #define PULSE_MAX 2500
+#define PULSE_MID 1500
 
-Servo gateServo;
+static Servo gateServo;
 
-void setup()
+void servo_init()
 {
     BT.begin(9600);
 
     gateServo.attach(SERVO_PIN, PULSE_MIN, PULSE_MAX);
+
+    closeServo();
+}
+
+void openServo()
+{
+    gateServo.writeMicroseconds(PULSE_MID);
+}
+
+void closeServo()
+{
     gateServo.writeMicroseconds(PULSE_MIN);
 }
 
-void loop()
+void receiveServoCommand()
 {
     if (BT.available() > 0)
     {
@@ -29,11 +40,11 @@ void loop()
 
         if (command == '1')
         {
-            gateServo.writeMicroseconds(PULSE_MID);
+            openServo();
         }
         else if (command == '0')
         {
-            gateServo.writeMicroseconds(PULSE_MIN);
+            closeServo();
         }
     }
 }
