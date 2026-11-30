@@ -1,6 +1,8 @@
 #pragma once
 
-enum class ParkingState {
+namespace fsm {
+
+enum class State {
   Idling,          // Waiting for interaction from a user. The default state.
   Reading,         // Reading a user's RFID card.
   Authenticating,  // Checking validity of credentials from user's RFID.
@@ -10,8 +12,9 @@ enum class ParkingState {
   Releasing,       // Freeing the user's parking spot as they exit.
 };
 
-void fsmInit();
+void init();
 
-void fsmUpdate();
+void update();
 
-ParkingState fsmGetState();
+State getState();
+}  // namespace fsm

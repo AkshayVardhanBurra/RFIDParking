@@ -2,24 +2,24 @@
 
 #include "RFID.h"
 
-static ParkingState currentState;
+static fsm::State currentState;
 
-void fsmInit() {
-  currentState = ParkingState::Idling;
+void fsm::init() {
+  currentState = fsm::State::Idling;
 }
 
-void fsmUpdate() {
+void fsm::update() {
   String firstName, lastName = "";
   switch (currentState) {
-    case ParkingState::Idling: {
+    case State::Idling: {
       bool tapStatus = isCardTapped();
       if (tapStatus) {
-        currentState = ParkingState::Reading;
+        currentState = State::Reading;
         Serial.print("Card detected. UID:");
       }
       break;
     }
-    case ParkingState::Reading: {
+    case State::Reading: {
       firstName = readFirstName();
 
       if (firstName.length() == 0) {
@@ -38,24 +38,24 @@ void fsmUpdate() {
       Serial.println(lastName);
       break;
     }
-    case ParkingState::Authenticating: {
+    case State::Authenticating: {
       break;
     }
-    case ParkingState::Registering: {
+    case State::Registering: {
       break;
     }
-    case ParkingState::Allocating: {
+    case State::Allocating: {
       break;
     }
-    case ParkingState::Passing: {
+    case State::Passing: {
       break;
     }
-    case ParkingState::Releasing: {
+    case State::Releasing: {
       break;
     }
   }
 }
 
-ParkingState fsmGetState() {
+fsm::State fsm::getState() {
   return currentState;
 }
