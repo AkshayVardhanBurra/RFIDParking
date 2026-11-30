@@ -9,6 +9,7 @@ void fsmInit() {
 }
 
 void fsmUpdate() {
+  String firstName, lastName = "";
   switch (currentState) {
     case ParkingState::Idle: {
       bool tapStatus = isCardTapped();
@@ -19,15 +20,21 @@ void fsmUpdate() {
       break;
     }
     case ParkingState::Reading: {
-      for (byte i = 0; i < mfrc522.uid.size; i++) {
-        Serial.print(mfrc522.uid.uidByte[i] < 0x10 ? " 0" : " ");
-        Serial.print(mfrc522.uid.uidByte[i], HEX);
+      firstName = readFirstName();
+
+      if (firstName.length() == 0) {
+        Serial.println("An error occurred while reading first name.");
+        return;
       }
-      byte buffer[18];
-      byte bufferSize = sizeof(buffer);
-      String firstName = readFirstName();
-      Serial.println(firstName);
-      String lastName = readLastName();
+
+      lastName = readLastName();
+
+      if (lastName.length() == 0) {
+        Serial.println("An error occurred while reading last name.");
+        return;
+      }
+
+      Serial.println(firstName + ", ");
       Serial.println(lastName);
       break;
     }
