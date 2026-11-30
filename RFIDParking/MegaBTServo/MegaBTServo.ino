@@ -1,4 +1,5 @@
-
+// Peripherals Used: HC-05 Bluetooth
+// HC-05 Pins: Serial1 pins 18 and 19
 #define BT Serial1
 
 #define OPEN 1

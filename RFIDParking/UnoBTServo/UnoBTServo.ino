@@ -1,4 +1,6 @@
-
+// Peripherals used: HC-05 Bluetooth and Servo
+// HC-05 BT Pins: Connected to Serial pins 0 and 1 
+// Servo Pins: Pin 9
 #include <Servo.h>
 
 #define BT Serial
