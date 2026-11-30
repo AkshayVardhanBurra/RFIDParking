@@ -9,7 +9,8 @@ void fsm::init() {
 }
 
 void fsm::update() {
-  String firstName, lastName = "";
+  String firstName;
+  String lastName;
   switch (currentState) {
     case State::Idling: {
       bool tapStatus = isCardTapped();
