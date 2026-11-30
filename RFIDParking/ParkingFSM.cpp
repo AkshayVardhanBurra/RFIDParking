@@ -61,6 +61,22 @@ void fsm::update() {
       break;
     }
     case State::Authenticating: {
+      db::Result result = db::findByUid(currentUid, permit);
+
+      if (result != db::Result::Ok) {
+        Serial.println("An error occurred while authenticating by UID.");
+        // TODO: if auth fails should we go to registering?
+        currentState = State::Idling;  // Authentication failed in some way. Transition back to Idling.
+        return;
+      }
+
+      Serial.println("Authenticated successfully! ");
+      printUid(Serial, currentUid);
+      Serial.print(" == ");
+      printUid(Serial, permit.uid);
+      Serial.println();
+
+      currentState = State::Allocating;  // Authentication was successful! Transition to parking spot Allocating.
       break;
     }
     case State::Registering: {
