@@ -8,10 +8,10 @@ namespace {
 fsm::State currentState;
 
 // User context carried between state changes
-CardUid currentUid;
-String firstName;
-String lastName;
-db::Permit permit;
+CardUid currentUid;  // read from RFID card
+String firstName;    // read from RFID card
+String lastName;     // read from RFID card
+db::Permit permit;   // permit is retrieved from database
 }  // namespace
 
 void fsm::init() {
@@ -28,6 +28,7 @@ void fsm::update() {
       break;
     }
     case State::Reading: {
+      // TODO: Add a hardcoded Uid check for, i.e., entering admin mode
       currentUid = readUid();
 
       if (currentUid.size == 0) {
