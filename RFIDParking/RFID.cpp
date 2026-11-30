@@ -113,6 +113,14 @@ uint8_t isCardTapped() {
   return mfrc522.PICC_IsNewCardPresent() && mfrc522.PICC_ReadCardSerial();
 }
 
+// pass in the target output. a lot of the time that will just be Serial, but makes it easier to adapt for screens etc. later
+void printUid(Print& out, const CardUid& uid) {
+  for (uint8_t i = 0; i < uid.size; i++) {
+    out.print(uid.bytes[i] < 0x10 ? " 0" : " ");
+    out.print(uid.bytes[i], HEX);
+  }
+}
+
 void stopRFID() {
   mfrc522.PICC_HaltA();
   mfrc522.PCD_StopCrypto1();
