@@ -66,7 +66,7 @@ void fsm::update() {
 
       switch (result) {
         case db::Result::Ok: {
-          Serial.println("Authenticated successfully! Given: ");
+          Serial.println("Authenticated successfully! [given, from database]: ");
           printUid(Serial, currentUid);
           Serial.print(" == ");
           printUid(Serial, permit.uid);
@@ -77,6 +77,7 @@ void fsm::update() {
         }
         case db::Result::NotFound: {
           Serial.println("User not found in database. Transitioning to Registering new guest...");
+          currentState = State::Registering;  // User not found in database. Transitioning to Registering new guest.
           break;
         }
         default: {
