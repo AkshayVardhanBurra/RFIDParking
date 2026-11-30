@@ -5,13 +5,13 @@
 static ParkingState currentState;
 
 void fsmInit() {
-  currentState = ParkingState::Idle;
+  currentState = ParkingState::Idling;
 }
 
 void fsmUpdate() {
   String firstName, lastName = "";
   switch (currentState) {
-    case ParkingState::Idle: {
+    case ParkingState::Idling: {
       bool tapStatus = isCardTapped();
       if (tapStatus) {
         currentState = ParkingState::Reading;
@@ -41,13 +41,16 @@ void fsmUpdate() {
     case ParkingState::Authenticating: {
       break;
     }
-    case ParkingState::Register: {
+    case ParkingState::Registering: {
       break;
     }
-    case ParkingState::Allocate: {
+    case ParkingState::Allocating: {
       break;
     }
-    case ParkingState::Cooldown: {
+    case ParkingState::Passing: {
+      break;
+    }
+    case ParkingState::Releasing: {
       break;
     }
   }
