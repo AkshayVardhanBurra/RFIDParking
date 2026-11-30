@@ -25,4 +25,6 @@ CardUid readUid();
 
 uint8_t isCardTapped();
 
+void printUid(Print& out, const CardUid& uid);
+
 void stopRFID();
