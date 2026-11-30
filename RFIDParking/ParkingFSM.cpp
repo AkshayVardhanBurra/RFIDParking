@@ -1,5 +1,6 @@
 #include "ParkingFSM.h"
 
+#include "CardUid.h"
 #include "RFID.h"
 
 static fsm::State currentState;
@@ -11,16 +12,24 @@ void fsm::init() {
 void fsm::update() {
   String firstName;
   String lastName;
+  CardUid uid;
   switch (currentState) {
     case State::Idling: {
       bool tapStatus = isCardTapped();
       if (tapStatus) {
         currentState = State::Reading;  // Move to Reading when RFID tap detected
-        Serial.print("Card detected. UID:");
       }
       break;
     }
     case State::Reading: {
+      uid = readUid();
+
+      if (uid.size == 0) {
+        Serial.println("An error occurred while reading UID.");
+        currentState = State::Idling;  // Reset to Idling when error occurs during Reading
+        return;
+      }
+
       firstName = readFirstName();
 
       if (firstName.length() == 0) {
@@ -37,7 +46,9 @@ void fsm::update() {
         return;
       }
 
-      Serial.println(firstName + ", ");
+      Serial.print("UID: ");
+      printUid(Serial, uid);
+      Serial.println("\n" + firstName + ", ");
       Serial.println(lastName);
       // TODO: if the reading goes fine but the user is a guest should this transition to Registering?
       currentState = State::Authenticating;  // Reading was successful! Transition to Authenticating
