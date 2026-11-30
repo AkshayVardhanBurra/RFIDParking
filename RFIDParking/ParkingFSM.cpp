@@ -2,6 +2,7 @@
 
 #include "CardUid.h"
 #include "RFID.h"
+#include "db.h"
 
 namespace {
 fsm::State currentState;
@@ -10,7 +11,7 @@ fsm::State currentState;
 CardUid currentUid;
 String firstName;
 String lastName;
-CardUid uid;
+db::Permit permit;
 }  // namespace
 
 void fsm::init() {
@@ -27,9 +28,9 @@ void fsm::update() {
       break;
     }
     case State::Reading: {
-      uid = readUid();
+      currentUid = readUid();
 
-      if (uid.size == 0) {
+      if (currentUid.size == 0) {
         Serial.println("An error occurred while reading UID.");
         currentState = State::Idling;  // Reset to Idling when error occurs during Reading
         return;
@@ -52,7 +53,7 @@ void fsm::update() {
       }
 
       Serial.print("UID: ");
-      printUid(Serial, uid);
+      printUid(Serial, currentUid);
       Serial.println("\n" + firstName + ", ");
       Serial.println(lastName);
       // TODO: if the reading goes fine but the user is a guest should this transition to Registering?
