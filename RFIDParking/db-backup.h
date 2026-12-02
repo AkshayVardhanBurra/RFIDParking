@@ -22,7 +22,7 @@ enum class Result {
 };
 
 Result init();
-Result findByUid(int parkingSDIndex, uint8_t scannedUid, ParkingPermit& out);
+Result findByUid(int parkingSDIndex, uint8_t scannedUid[10], ParkingPermit& out);
 Result addPermit(const ParkingPermit& permit);
 
 }  // namespace db
