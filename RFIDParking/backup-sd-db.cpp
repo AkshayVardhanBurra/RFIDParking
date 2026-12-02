@@ -21,7 +21,6 @@ void appendRecord(const ParkingPermit& data) {
 }
 
 bool readRecordAt(size_t index, ParkingPermit& data) {
-  if(index == )
   uint32_t offset = (uint32_t)index * sizeof(ParkingPermit);
 
   File file = SD.open(filename, FILE_READ);

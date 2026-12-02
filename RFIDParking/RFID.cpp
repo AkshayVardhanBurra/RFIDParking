@@ -1,7 +1,6 @@
 #include "RFID.h"
+#include "pinDefines.h"
 
-#define RST_PIN 5  // Configurable reset pin
-#define SS_PIN 53  // Mega hardware SS pin
 
 MFRC522 mfrc522(SS_PIN, RST_PIN);
 MFRC522::MIFARE_Key key;

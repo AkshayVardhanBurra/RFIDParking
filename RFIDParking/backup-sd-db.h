@@ -4,9 +4,10 @@
 #include <Arduino.h>
 #include <SPI.h>
 #include <SD.h>
+#include "pinDefines.h"
 
 // SD card configuration
-extern const int chipSelect = 53;
+extern const int chipSelect = SD_CHIP_SELECT;
 extern const char* const filename = "clients.bin";
 
 // Parking permit data structure
