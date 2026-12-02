@@ -1,6 +1,6 @@
 
 #include "ServoController.h"
-
+// all Mega Code goes here.
 void setup()
 {
     Serial.begin(9600);
@@ -12,6 +12,7 @@ void setup()
 
 void loop()
 {
+    // Test code that can be removed. Takes open and close commands from serial monitor.
     if (Serial.available() > 0)
     {
         char command = Serial.read();
