@@ -8,6 +8,7 @@ MFRC522::MIFARE_Key key;
 
 byte firstNameBlock = 4;  // Safe data block in Sector 1
 byte lastNameBlock = 5;
+byte parkingSpotBlock = 7;
 
 void rfid_init() {
   mfrc522.PCD_Init();
@@ -107,6 +108,24 @@ String readLastName() {
   result.trim();
 
   return result;
+}
+
+int getParkingSpot(){
+  char buffer[18];
+  byte bufferSize = sizeof(buffer);
+  MFRC522::StatusCode status = mfrc522.MIFARE_Read(parkingSpotBlock, buffer, &bufferSize);
+  if (status != MFRC522::STATUS_OK) {
+    Serial.print("Read failed: ");
+    Serial.println(mfrc522.GetStatusCodeName(status));
+    return "";
+  }
+
+
+  uint32_t result;
+  //Copy 4 bytes into result
+  memcpy(&result, &buffer[0], 4);
+
+  return (int)result;
 }
 
 uint8_t isCardTapped() {
