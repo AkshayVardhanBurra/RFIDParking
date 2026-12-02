@@ -6,6 +6,7 @@ Simulating parking garage authentication using RFID cards to authenticate client
 - RFID.cpp
 - backup-sd.h
 - backup-sd.cpp
+- Servo open and close via PWM
 
 
 **Branching Strategy**
