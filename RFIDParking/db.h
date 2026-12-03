@@ -22,10 +22,11 @@ enum class Result : uint8_t
 // Parking permit database record
 struct ParkingPermit
 {
-    uint8_t uuid[16];
+    uint8_t uuid[10];
     char firstName[16];
     char lastName[16];
     int parkingSpot;
+    int index;
     uint32_t timeIn;
     bool isGuest;
 };

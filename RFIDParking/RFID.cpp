@@ -89,9 +89,17 @@ bool writeParkingSpot(int parkingSpot) {
 }
 // Returns empty string if error happens while reading.
 String readFirstName() {
+
+  MFRC522::StatusCode status = mfrc522.PCD_Authenticate(MFRC522::PICC_CMD_MF_AUTH_KEY_A, firstNameBlock, &key, &(mfrc522.uid));
+
+  if (status != MFRC522::STATUS_OK) {
+    Serial.print("Authentication failed: ");
+    Serial.println(mfrc522.GetStatusCodeName(status));
+    return "";
+  }
   char buffer[18];
   byte bufferSize = sizeof(buffer);
-  MFRC522::StatusCode status = mfrc522.MIFARE_Read(firstNameBlock, buffer, &bufferSize);
+  status = mfrc522.MIFARE_Read(firstNameBlock, buffer, &bufferSize);
   if (status != MFRC522::STATUS_OK) {
     Serial.print("Read failed: ");
     Serial.println(mfrc522.GetStatusCodeName(status));
@@ -104,16 +112,22 @@ String readFirstName() {
   String result = String((char*)buffer);
 
   // Optional: removes the trailing spaces from "John            "
-  result.trim();
 
   return result;
 }
 
 // Returns empty string if error happens while reading.
 String readLastName() {
+    MFRC522::StatusCode status = mfrc522.PCD_Authenticate(MFRC522::PICC_CMD_MF_AUTH_KEY_A, lastNameBlock, &key, &(mfrc522.uid));
+
+  if (status != MFRC522::STATUS_OK) {
+    Serial.print("Authentication failed: ");
+    Serial.println(mfrc522.GetStatusCodeName(status));
+    return "";
+  }
   char buffer[18];
   byte bufferSize = sizeof(buffer);
-  MFRC522::StatusCode status = mfrc522.MIFARE_Read(lastNameBlock, buffer, &bufferSize);
+  status = mfrc522.MIFARE_Read(lastNameBlock, buffer, &bufferSize);
   if (status != MFRC522::STATUS_OK) {
     Serial.print("Read failed: ");
     Serial.println(mfrc522.GetStatusCodeName(status));
@@ -127,7 +141,6 @@ String readLastName() {
   String result = String((char*)buffer);
 
   // Optional: removes the trailing spaces from "John            "
-  result.trim();
 
   return result;
 }

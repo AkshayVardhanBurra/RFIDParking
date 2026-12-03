@@ -4,53 +4,17 @@
 #include "RFID.h"
 #include "backup-sd-db.h"
 #include "db.h"
+#include "test_data.h"
 
 extern byte firstName[16];
 extern byte lastName[16];
 bool databaseReady = false;
 
-void savePermitToDatabase()
-{
-    ParkingPermit permit = {};
-    uint8_t uidSize = mfrc522.uid.size;
-    if (uidSize > sizeof(permit.uuid))
-    {
-        uidSize = sizeof(permit.uuid);
-    }
 
-    memcpy(permit.uuid, mfrc522.uid.uidByte, uidSize);
-    memcpy(permit.firstName, firstName, sizeof(permit.firstName));
-    memcpy(permit.lastName, lastName, sizeof(permit.lastName));
-    // db.cpp uses parkingSpot as the record index; this demo uses the first record.
-    permit.parkingSpot = 0;
-    permit.timeIn = millis();
-    permit.isGuest = false;
-
-    Result result = writePermit(permit);
-    if (result == Result::DUPLICATE)
-    {
-        result = updatePermit(permit);
-    }
-    if (result != Result::SUCCESS)
-    {
-        Serial.println("Failed to write permit to database.");
-        return;
-    }
-
-    
-    if (queryByUuid(permit) == Result::SUCCESS)
-    {
-        Serial.println("Permit database record verified.");
-    }
-    else
-    {
-        Serial.println("Failed to read permit from database.");
-    }
-}
 
 // Data MUST be exactly 16 bytes long (pad with spaces or zeros if shorter) when writing.
-byte firstName[16] = {"John            "};
-byte lastName[16] = {"Dingle          "};
+byte firstName[16] = {"John           "};
+byte lastName[16] = {"Dingle         "};
 
 void setup()
 {
@@ -62,8 +26,29 @@ void setup()
         Serial.println("SD card initialization failed!");
     }
     rfid_init();
+    fillSDCard();
     Serial.println("Scan a MIFARE 1K card to write data...");
 }
+
+
+void GetScannedPermit(ParkingPermit &permit){
+
+        // writeFirstName(firstName);
+
+        // // Write 16 byte data
+        // writeLastName(lastName);
+
+        String fName = readFirstName();
+        String lName = readLastName();
+        memcpy(permit.uuid, mfrc522.uid.uidByte, 10);
+        fName.toCharArray(permit.firstName, 16);
+        lName.toCharArray(permit.lastName, 16);
+        permit.isGuest = false;
+        permit.timeIn = millis();
+        permit.parkingSpot = getParkingSpot();
+       
+}
+
 
 void loop()
 {
@@ -81,22 +66,21 @@ void loop()
 
         Serial.println();
         // Write 16 byte data
-        writeFirstName(firstName);
 
-        // Write 16 byte data
-        writeLastName(lastName);
-
-        // Read first name
-        String firstName = readFirstName();
-        Serial.println(firstName);
-
-        // Read last name
-        String lastName = readLastName();
-        Serial.println(lastName);
+        //Fill temporary permit with information from scanned card.
+        ParkingPermit permit;
+        GetScannedPermit(permit);        
 
         if (databaseReady)
         {
-            savePermitToDatabase();
+            if (queryByUuid(permit) == Result::SUCCESS)
+            {
+                Serial.println("authorized");
+            }
+            else
+            {
+                Serial.println("unauthorized");
+            }
         }
 
         // Reset rfid card

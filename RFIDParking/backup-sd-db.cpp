@@ -3,7 +3,7 @@
 #include "backup-sd-db.h"
 
 const int chipSelect = SD_CHIP_SELECT;
-const char* const filename = "clients.bin";
+const char* const filename = "clients1.bin";
 
 void appendRecord(const ParkingPermit& data) {
   File file = SD.open(filename, FILE_WRITE);
@@ -72,25 +72,3 @@ void SD_Init(){
   }
 }
 
-//After testing, pls format the SD card cuz there will be junk data
-void SD_TestCode(){
-        // Append 3 records (indices 0, 1, 2)
-    appendRecord(ParkingPermit{{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A}, "Alice", "Smith", 101, 1701500000, 1701503600});
-    appendRecord(ParkingPermit{{0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A}, "Bob", "Jones", 204, 1701501200, 1701507200});
-    appendRecord(ParkingPermit{{0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A}, "Charlie", "Brown", 305, 1701502400, 0});
-      // Seek and read record at index 1 ("Bedroom")
-      ParkingPermit rec;
-      if (readRecordAt(1, rec)) {
-        Serial.print("Index 1 label: ");
-        Serial.println(String(rec.firstName));
-      }
-
-      // Seek and overwrite record at index 1 in place
-      ParkingPermit updated = {{0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A}, "Donkey", "Kong", 305, 1701502400, 0};
-      if (writeRecordAt(1, updated)) {
-        if (readRecordAt(1, rec)) {
-          Serial.print("Updated index 1 label: ");
-          Serial.println(String(rec.firstName));
-        }
-      }
-}
