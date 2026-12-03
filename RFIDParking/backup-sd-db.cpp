@@ -2,14 +2,8 @@
 #include <SD.h>
 #include "backup-sd-db.h"
 
-struct ParkingPermit {
-    uint8_t uuid[10];
-    char firstName[16];
-    char lastName[16];
-    uint16_t parkingSpot;
-    uint32_t timeIn;
-    uint32_t timeOut;
-};
+const int chipSelect = SD_CHIP_SELECT;
+const char* const filename = "clients.bin";
 
 void appendRecord(const ParkingPermit& data) {
   File file = SD.open(filename, FILE_WRITE);
@@ -101,12 +95,7 @@ void SD_TestCode(){
       }
 }
 
-void setup() {
-  Serial.begin(9600);
-  SD_Init();
-  SD_TestCode();
 
-}
 
-void loop() {}
+
 

@@ -2,6 +2,7 @@
 #include <MFRC522.h>
 #include <string.h>
 #include "RFID.h"
+#include "backup-sd-db.h"
 
 // Data MUST be exactly 16 bytes long (pad with spaces or zeros if shorter) when writing.
 byte firstName[16] = {"John            "};
@@ -11,6 +12,9 @@ void setup() {
   Serial.begin(9600);
   SPI.begin();
   rfid_init();
+  SD_Init();
+  // SD_TestCode();
+
   Serial.println("Scan a MIFARE 1K card to write data...");
 }
 
@@ -47,3 +51,5 @@ void loop() {
 
   }
 }
+
+

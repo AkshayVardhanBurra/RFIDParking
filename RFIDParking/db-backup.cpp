@@ -12,7 +12,7 @@ db::Result db::init() {
 
 db::Result db::findByUid(int parkingSDIndex, uint8_t scannedUid[10], ParkingPermit& out) {
   bool success = readRecordAt(parkingSDIndex, out);
-  if(memcmp(out.uuid, scannedUid) == 0 && scannedUid == out.uuid){
+  if(memcmp(out.uuid, scannedUid, 10) == 0 && scannedUid == out.uuid){
     return Result::Ok;
   }else{
     return Result::NotFound;
@@ -20,12 +20,8 @@ db::Result db::findByUid(int parkingSDIndex, uint8_t scannedUid[10], ParkingPerm
 }
 
 db::Result db::addPermit(const ParkingPermit& permit) {
-  bool success = appendRecord(permit);
-  if(success){
-    return Result::Ok;
-  }else{
-    return Result::Error;
-  }
+  appendRecord(permit); // todo return true or false on success
+  return Result::Ok;
 }
 
 // TODO: PUT PRIVATE DB HELPER METHODS HERE. uidEquals(...)?

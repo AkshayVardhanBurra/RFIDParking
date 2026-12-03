@@ -7,8 +7,8 @@
 #include "pinDefines.h"
 
 // SD card configuration
-extern const int chipSelect = SD_CHIP_SELECT;
-extern const char* const filename = "clients.bin";
+extern const int chipSelect;
+extern const char* const filename;
 
 // Parking permit data structure
 struct ParkingPermit {
