@@ -10,6 +10,7 @@ extern MFRC522::MIFARE_Key key;
 
 extern byte firstNameBlock;  // Safe data block in Sector 1
 extern byte lastNameBlock;
+extern byte parkingSpotBlock;
 
 void rfid_init();
 
@@ -20,6 +21,8 @@ bool writeLastName(char lastName[16]);
 String readFirstName();
 
 String readLastName();
+
+int getParkingSpot();
 
 CardUid readUid();
 

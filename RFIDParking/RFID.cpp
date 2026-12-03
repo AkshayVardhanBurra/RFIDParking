@@ -1,13 +1,13 @@
 #include "RFID.h"
+#include "pinDefines.h"
 
-#define RST_PIN 5  // Configurable reset pin
-#define SS_PIN 53  // Mega hardware SS pin
 
 MFRC522 mfrc522(SS_PIN, RST_PIN);
 MFRC522::MIFARE_Key key;
 
 byte firstNameBlock = 4;  // Safe data block in Sector 1
 byte lastNameBlock = 5;
+byte parkingSpotBlock = 6;
 
 void rfid_init() {
   mfrc522.PCD_Init();
@@ -64,6 +64,29 @@ bool writeLastName(char lastName[16]) {
   }
 }
 
+
+bool writeParkingSpot(int parkingSpot) {
+  MFRC522::StatusCode status = mfrc522.PCD_Authenticate(MFRC522::PICC_CMD_MF_AUTH_KEY_A, parkingSpotBlock, &key, &(mfrc522.uid));
+
+  if (status != MFRC522::STATUS_OK) {
+    Serial.print("Authentication failed: ");
+    Serial.println(mfrc522.GetStatusCodeName(status));
+    return false;
+  }
+  byte parkingBlock[16];
+  memcpy(parkingBlock, &parkingSpot, 4);
+  status = mfrc522.MIFARE_Write(lastNameBlock, parkingBlock, 16);
+  if (status != MFRC522::STATUS_OK) {
+    Serial.print("Authentication failed: ");
+    Serial.println(mfrc522.GetStatusCodeName(status));
+    mfrc522.PICC_HaltA();       // Reset card state
+    mfrc522.PCD_StopCrypto1();  // Stop encryption on reader
+    return false;
+  } else {
+    Serial.println("Success! Data written to block.");
+    return true;
+  }
+}
 // Returns empty string if error happens while reading.
 String readFirstName() {
   char buffer[18];
@@ -107,6 +130,24 @@ String readLastName() {
   result.trim();
 
   return result;
+}
+
+int getParkingSpot(){
+  char buffer[18];
+  byte bufferSize = sizeof(buffer);
+  MFRC522::StatusCode status = mfrc522.MIFARE_Read(parkingSpotBlock, buffer, &bufferSize);
+  if (status != MFRC522::STATUS_OK) {
+    Serial.print("Read failed: ");
+    Serial.println(mfrc522.GetStatusCodeName(status));
+    return "";
+  }
+
+
+  uint32_t result;
+  //Copy 4 bytes into result
+  memcpy(&result, &buffer[0], 4);
+
+  return (int)result;
 }
 
 uint8_t isCardTapped() {
