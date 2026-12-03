@@ -38,7 +38,6 @@ void savePermitToDatabase()
     }
 
     
-    updatePermit(permit);
     if (queryByUuid(permit) == Result::SUCCESS)
     {
         Serial.println("Permit database record verified.");
