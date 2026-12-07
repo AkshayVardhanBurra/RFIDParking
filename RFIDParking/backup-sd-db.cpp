@@ -93,4 +93,13 @@ void SD_TestCode(){
           Serial.println(String(rec.firstName));
         }
       }
+<<<<<<< HEAD
 }
+
+
+
+
+
+=======
+}
+>>>>>>> 2fb9f2436717b67ea104ac5073a3b86578c5664b

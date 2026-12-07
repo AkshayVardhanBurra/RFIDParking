@@ -1,3 +1,23 @@
+<<<<<<< HEAD
+// #include "db.h"
+
+// // TODO(Dharaneesh + Adam): real EDB/SD implementation. Signatures must match db.h.
+
+// db::Result db::init() {
+//   return Result::Ok;
+// }
+
+// db::Result db::findByUid(const CardUid& uid, Permit& out) {
+//   return Result::NotFound;
+// }
+
+// db::Result db::addPermit(const Permit& permit) {
+//   return Result::Ok;
+// }
+
+// // TODO: PUT PRIVATE DB HELPER METHODS HERE. uidEquals(...)?
+// namespace {}
+=======
 #include "db.h"
 #include "backup-sd-db.h"
 #include <string.h>
@@ -37,3 +57,4 @@ Result updatePermit(const ParkingPermit& permit) {
   return writeRecordAt(permit.parkingSpot, permit) ? Result::SUCCESS : Result::ERROR;
 }
 
+>>>>>>> 2fb9f2436717b67ea104ac5073a3b86578c5664b

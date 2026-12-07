@@ -3,6 +3,8 @@
 #include <string.h>
 #include "RFID.h"
 #include "backup-sd-db.h"
+<<<<<<< HEAD
+=======
 #include "db.h"
 
 extern byte firstName[16];
@@ -47,11 +49,22 @@ void savePermitToDatabase()
         Serial.println("Failed to read permit from database.");
     }
 }
+>>>>>>> 2fb9f2436717b67ea104ac5073a3b86578c5664b
 
 // Data MUST be exactly 16 bytes long (pad with spaces or zeros if shorter) when writing.
 byte firstName[16] = {"John            "};
 byte lastName[16] = {"Dingle          "};
 
+<<<<<<< HEAD
+void setup() {
+  Serial.begin(9600);
+  SPI.begin();
+  rfid_init();
+  SD_Init();
+  // SD_TestCode();
+
+  Serial.println("Scan a MIFARE 1K card to write data...");
+=======
 void setup()
 {
     Serial.begin(9600);
@@ -63,6 +76,7 @@ void setup()
     }
     rfid_init();
     Serial.println("Scan a MIFARE 1K card to write data...");
+>>>>>>> 87ddc449c13f5c059ab62701efe8966528e5679f
 }
 
 void loop()
@@ -94,14 +108,27 @@ void loop()
         String lastName = readLastName();
         Serial.println(lastName);
 
+<<<<<<< HEAD
+<<<<<<< HEAD
+  }
+}
+
+
+=======
+=======
         if (databaseReady)
         {
             savePermitToDatabase();
         }
 
+>>>>>>> 2fb9f2436717b67ea104ac5073a3b86578c5664b
         // Reset rfid card
         mfrc522.PICC_HaltA();
         mfrc522.PCD_StopCrypto1();
         delay(1500);
     }
 }
+<<<<<<< HEAD
+>>>>>>> 87ddc449c13f5c059ab62701efe8966528e5679f
+=======
+>>>>>>> 2fb9f2436717b67ea104ac5073a3b86578c5664b
