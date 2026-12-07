@@ -8,7 +8,7 @@ struct ParkingPermit {
     uint8_t uuid[10];
     char firstName[16];
     char lastName[16];
-    uint16_t parkingSpot;
+uint16_t parkingSpot;
     uint32_t timeIn;
     uint32_t timeOut;
 };
