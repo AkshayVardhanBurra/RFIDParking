@@ -26,6 +26,7 @@ struct ParkingPermit
     char firstName[16];
     char lastName[16];
     int parkingSpot;
+    int index;
     uint32_t timeIn;
     bool isGuest;
 };
@@ -37,7 +38,7 @@ Result database_init(uint8_t csPin);
 // -------- Parking Permit Database -------- //
 
 // Insert a complete parking permit
-Result writePermit(const ParkingPermit &permit);
+Result writePermit(ParkingPermit &permit);
 
 // Retrieve a parking permit by UUID
 Result queryByUuid(ParkingPermit &rfidInput);

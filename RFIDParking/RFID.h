@@ -24,6 +24,10 @@ String readLastName();
 
 int getParkingSpot();
 
+int getPermitIndex();
+
+bool writePermitIndex(int permitIndex);
+
 CardUid readUid();
 
 uint8_t isCardTapped();
