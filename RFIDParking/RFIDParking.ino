@@ -114,6 +114,9 @@ void superMode()
     delay(1500);
 }
 
+long lastOpened = 0;
+const long openTime = 3;
+bool opened = false;
 void regularMode()
 {
 
@@ -136,12 +139,17 @@ void regularMode()
         if (queryByUuid(permit) == Result::SUCCESS)
         {
             Serial.println("authorized");
+            sendServoCommand(OPEN);
+            Serial.println("GATE IS OPEN");
+            opened = true;
+            lastOpened = millis();
         }
         else
         {
             Serial.println("unauthorized");
         }
     }
+
 
     // Reset rfid card
     mfrc522.PICC_HaltA();
@@ -165,5 +173,11 @@ void loop()
         {
             regularMode();
         }
+    }
+
+    if(opened && ((millis() - lastOpened) >= (openTime * 1000))){
+        sendServoCommand(CLOSED);
+        Serial.println("GATE IS CLOSING");
+        opened = false;
     }
 }
