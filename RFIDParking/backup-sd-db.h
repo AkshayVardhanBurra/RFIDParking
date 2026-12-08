@@ -12,6 +12,7 @@
 
 // SD card configuration
 extern const int chipSelect;
+extern const char garageFilename[];
 extern const char* const filename;
 
 // Parking permit data structure
@@ -24,6 +25,10 @@ void appendRecord(ParkingPermit& data);
 bool readRecordAt(size_t index, ParkingPermit& data);
 
 bool writeRecordAt(size_t index, const ParkingPermit& data);
+
+bool initializeGarageFile();
+File openGarageForReading();
+bool writeGarageRecordAt(uint16_t spot, uint8_t state);
 
 void SD_Init();
 

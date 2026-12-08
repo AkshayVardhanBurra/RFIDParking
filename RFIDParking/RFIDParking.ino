@@ -7,6 +7,8 @@
 
 #include "db.h"
 
+const char garageFilename[] = "parkinggarage.bin";
+
 extern byte firstName[16];
 extern byte lastName[16];
 bool databaseReady = false;
@@ -27,6 +29,10 @@ void setup()
     if (!databaseReady)
     {
         Serial.println("SD card initialization failed!");
+    }
+    else if (initializeParkingGarage() != Result::SUCCESS)
+    {
+        Serial.println(F("Parking garage initialization failed!"));
     }
     rfid_init();
 

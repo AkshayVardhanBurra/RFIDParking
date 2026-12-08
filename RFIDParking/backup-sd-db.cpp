@@ -68,6 +68,33 @@ bool writeRecordAt(size_t index, const ParkingPermit& data) {
   return (bytesWritten == sizeof(ParkingPermit));
 }
 
+bool initializeGarageFile() {
+  File file = SD.open(garageFilename, O_RDWR | O_CREAT);
+  if (!file) return false;
+
+  uint32_t size = file.size();
+  if (size < NUM_PARKING_SPOTS && file.seek(size)) {
+    // Resume an interrupted initialization without overwriting occupied slots.
+    while (size < NUM_PARKING_SPOTS && file.write((uint8_t)EMPTY) == 1) {
+      ++size;
+    }
+  }
+  file.close();
+  return size == NUM_PARKING_SPOTS;
+}
+
+File openGarageForReading() {
+  return SD.open(garageFilename, FILE_READ);
+}
+
+bool writeGarageRecordAt(uint16_t spot, uint8_t state) {
+  File file = SD.open(garageFilename, O_RDWR);
+  if (!file) return false;
+  bool written = file.seek(spot) && file.write(state) == 1;
+  file.close();
+  return written;
+}
+
 void SD_Init(){
   if (!SD.begin(chipSelect)) {
     Serial.println("SD card initialization failed!");

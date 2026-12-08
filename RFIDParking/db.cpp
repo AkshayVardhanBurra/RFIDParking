@@ -1,46 +1,31 @@
 
-// #include "db.h"
-
-// // TODO(Dharaneesh + Adam): real EDB/SD implementation. Signatures must match db.h.
-
-// db::Result db::init() {
-//   return Result::Ok;
-// }
-
-// db::Result db::findByUid(const CardUid& uid, Permit& out) {
-//   return Result::NotFound;
-// }
-
-// db::Result db::addPermit(const Permit& permit) {
-//   return Result::Ok;
-// }
-
-// // TODO: PUT PRIVATE DB HELPER METHODS HERE. uidEquals(...)?
-// namespace {}
-
 #include "db.h"
 #include "backup-sd-db.h"
 #include <string.h>
 
-//Appends a permit to the end of the file if it doesn't already exist.
-Result writePermit(ParkingPermit& permit) {
+// Appends a permit to the end of the file if it doesn't already exist.
+Result writePermit(ParkingPermit &permit)
+{
   ParkingPermit existing;
   if (readRecordAt(permit.index, existing) &&
-      memcmp(permit.uuid, existing.uuid, 4) == 0) {
-      Serial.println("FOUND A DUPLICATE!");
-      writeRecordAt(permit.index, permit);
+      memcmp(permit.uuid, existing.uuid, 4) == 0)
+  {
+    Serial.println("FOUND A DUPLICATE!");
+    writeRecordAt(permit.index, permit);
     return Result::DUPLICATE;
   }
-  
+
   Serial.println("APPENDING A NEW ONE");
   appendRecord(permit);
   return Result::SUCCESS;
 }
 
-//Checks if a parking permit exists in the database.
-Result queryByUuid(ParkingPermit& rfidInput) {
+// Checks if a parking permit exists in the database.
+Result queryByUuid(ParkingPermit &rfidInput)
+{
   ParkingPermit existing;
-  if (!readRecordAt(rfidInput.index, existing)) {
+  if (!readRecordAt(rfidInput.index, existing))
+  {
     return Result::NOT_FOUND;
   }
   Serial.println(existing.firstName);
@@ -50,15 +35,50 @@ Result queryByUuid(ParkingPermit& rfidInput) {
              : Result::NOT_FOUND;
 }
 
-//Will update a parking permit
-Result updatePermit(const ParkingPermit& permit) {
+// Will update a parking permit
+Result updatePermit(const ParkingPermit &permit)
+{
   ParkingPermit existing;
   if (!readRecordAt(permit.index, existing) ||
-      memcmp(permit.uuid, existing.uuid, sizeof(existing.uuid)) != 0) {
+      memcmp(permit.uuid, existing.uuid, sizeof(existing.uuid)) != 0)
+  {
     return Result::NOT_FOUND;
   }
 
   return writeRecordAt(permit.index, permit) ? Result::SUCCESS : Result::ERROR;
 }
 
+static bool garageReady = false;
 
+Result initializeParkingGarage()
+{
+  if (!garageReady) garageReady = initializeGarageFile();
+  return garageReady ? Result::SUCCESS : Result::ERROR;
+}
+
+Result updateParkingSlot(uint16_t spot, uint8_t state)
+{
+  if (spot >= NUM_PARKING_SPOTS || (state != EMPTY && state != OCCUPIED))
+    return Result::INVALID_ARGUMENT;
+  if (!garageReady) return Result::ERROR;
+  return writeGarageRecordAt(spot, state) ? Result::SUCCESS : Result::ERROR;
+}
+
+Result findAvailableParkingSpot(uint16_t &out)
+{
+  if (!garageReady) return Result::ERROR;
+  File file = openGarageForReading();
+  if (!file) return Result::ERROR;
+
+  for (uint16_t spot = 0; spot < NUM_PARKING_SPOTS; ++spot)
+  {
+    int state = file.read();
+    if (state == OCCUPIED) continue;
+    file.close();
+    if (state != EMPTY) return Result::ERROR;
+    out = spot;
+    return Result::SUCCESS;
+  }
+  file.close();
+  return Result::FULL;
+}
