@@ -11,6 +11,7 @@ extern MFRC522::MIFARE_Key key;
 extern byte firstNameBlock;  // Safe data block in Sector 1
 extern byte lastNameBlock;
 extern byte parkingSpotBlock;
+extern bool shouldRetry;
 
 void rfid_init();
 

@@ -4,6 +4,16 @@
 #include "RFID.h"
 #include "backup-sd-db.h"
 #include "ServoController.h"
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+#define OLED_RESET -1
+#define SCREEN_ADDRESS 0x3C
+
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 
 #include "db.h"
 
@@ -35,8 +45,19 @@ void setup()
         Serial.println(F("Parking garage initialization failed!"));
     }
     rfid_init();
-
+    display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS);
+    display.clearDisplay();
+    displayTextAtOrigin(display, "Please scan card!");
     Serial.println("Scan a MIFARE 1K card to write data...");
+}
+
+void displayTextAtOrigin(Adafruit_SSD1306 &display, const char* text) {
+  display.clearDisplay();              // Clear the screen buffer
+  display.setTextSize(1);       // Set text scale (1 = 6x8 pixels per char)
+  display.setCursor(0, 0);             // Set cursor to top-left corner (0, 0)
+    display.setTextColor(SSD1306_WHITE);
+  display.print(text);                 // Write text to the buffer
+  display.display();                   // Push buffer to the physical OLED screen
 }
 
 void GetScannedPermit(ParkingPermit &permit)
@@ -110,11 +131,16 @@ void superMode()
 {
     ParkingPermit permit;
     GetScannedPermit(permit);
-    writePermit(permit);
-    printParkingPermit(permit);
-    Serial.println("WRITING INDEX.....");
-    writePermitIndex(permit.index);
-    Serial.println("WROTE PERMIT!");
+    if(!shouldRetry){
+        writePermit(permit);
+        printParkingPermit(permit);
+        Serial.println("WRITING INDEX.....");
+        writePermitIndex(permit.index);
+        Serial.println("WROTE PERMIT!");
+    }else{
+        Serial.println("Retry card!");
+        shouldRetry = false;
+    }
     mfrc522.PICC_HaltA();
     mfrc522.PCD_StopCrypto1();
     delay(1500);
@@ -140,11 +166,14 @@ void regularMode()
     ParkingPermit permit;
     GetScannedPermit(permit);
     printParkingPermit(permit);
+
+    if(!shouldRetry){
     if (databaseReady)
     {
         if (queryByUuid(permit) == Result::SUCCESS)
         {
             Serial.println("authorized");
+            displayTextAtOrigin(display, "Authorized!");
             sendServoCommand(OPEN);
             Serial.println("GATE IS OPEN");
             opened = true;
@@ -152,8 +181,13 @@ void regularMode()
         }
         else
         {
-            Serial.println("unauthorized");
+            Serial.println("unAuthorized");
+            displayTextAtOrigin(display, "Unauthorized!");
         }
+    }}else{
+        Serial.println("SHOULD retry!");
+        displayTextAtOrigin(display, "Please retry scanning!");
+        shouldRetry = false;
     }
 
 
@@ -184,6 +218,7 @@ void loop()
     if(opened && ((millis() - lastOpened) >= (openTime * 1000))){
         sendServoCommand(CLOSED);
         Serial.println("GATE IS CLOSING");
+        displayTextAtOrigin(display, "Please scan card!");
         opened = false;
     }
 }

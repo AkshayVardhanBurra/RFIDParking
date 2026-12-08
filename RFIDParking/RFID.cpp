@@ -1,238 +1,227 @@
+
 #include "RFID.h"
 #include "pinDefines.h"
-
 
 MFRC522 mfrc522(SS_PIN, RST_PIN);
 MFRC522::MIFARE_Key key;
 
-byte firstNameBlock = 4;  // Safe data block in Sector 1
+byte firstNameBlock = 4;
 byte lastNameBlock = 5;
 byte parkingSpotBlock = 6;
 byte permitIndexBlock = 10;
+bool shouldRetry = false;
+
+// -------------------- INITIALIZATION --------------------
 
 void rfid_init() {
-  mfrc522.PCD_Init();
+    mfrc522.PCD_Init();
 
-  // Prepare the default factory security key (0xFFFFFFFFFFFF)
-  for (byte i = 0; i < 6; i++) {
-    key.keyByte[i] = 0xFF;
-  }
+    // Default factory key: 0xFFFFFFFFFFFF
+    for (byte i = 0; i < 6; i++) {
+        key.keyByte[i] = 0xFF;
+    }
 
-  Serial.println("THE RFID IS INITIALIZED!");
+    Serial.println("THE RFID IS INITIALIZED!");
 }
 
-// Returns true if successfully written. Returns false if error occurs
+
+// -------------------- AUTHENTICATION --------------------
+
+bool authenticateBlock(byte block) {
+    MFRC522::StatusCode status;
+    int retryCount = 0;
+    while (retryCount <= 20) {
+        status = mfrc522.PCD_Authenticate(
+            MFRC522::PICC_CMD_MF_AUTH_KEY_A,
+            block,
+            &key,
+            &(mfrc522.uid)
+        );
+
+        if (status == MFRC522::STATUS_OK) {
+            return true;
+        }
+
+        Serial.print("Authentication failed: ");
+        Serial.println(mfrc522.GetStatusCodeName(status));
+        retryCount += 1;
+        delay(50);
+    }
+    shouldRetry = true;
+    return false;
+}
+
+
+// -------------------- READ / WRITE HELPERS --------------------
+
+bool authenticateAndRead(byte block, byte* buffer) {
+    byte bufferSize = 18;
+
+    while (shouldRetry == false) {
+        if (!authenticateBlock(block)) {
+            continue;
+        }
+
+        if(shouldRetry){
+          break;
+        }
+
+        MFRC522::StatusCode status = mfrc522.MIFARE_Read(
+            block,
+            buffer,
+            &bufferSize
+        );
+
+        if (status == MFRC522::STATUS_OK) {
+            return true;
+        }
+
+        Serial.print("Read failed: ");
+        Serial.println(mfrc522.GetStatusCodeName(status));
+
+        delay(50);
+    }
+}
+
+
+bool authenticateAndWrite(byte block, byte* data) {
+    while (shouldRetry == false) {
+        if (!authenticateBlock(block)) {
+            continue;
+        }
+
+        if(shouldRetry){
+          break;
+        }
+
+        MFRC522::StatusCode status = mfrc522.MIFARE_Write(
+            block,
+            data,
+            16
+        );
+
+        if (status == MFRC522::STATUS_OK) {
+            Serial.println("Success! Data written to block.");
+            return true;
+        }
+
+        Serial.print("Write failed: ");
+        Serial.println(mfrc522.GetStatusCodeName(status));
+
+        delay(50);
+    }
+}
+
+
+// -------------------- WRITE FUNCTIONS --------------------
+
 bool writeFirstName(char firstName[16]) {
-  MFRC522::StatusCode status = mfrc522.PCD_Authenticate(MFRC522::PICC_CMD_MF_AUTH_KEY_A, firstNameBlock, &key, &(mfrc522.uid));
+    byte data[16] = {0};
+    memcpy(data, firstName, 16);
 
-  if (status != MFRC522::STATUS_OK) {
-    Serial.print("Authentication failed: ");
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    return false;
-  }
-  status = mfrc522.MIFARE_Write(firstNameBlock, firstName, 16);
-  if (status != MFRC522::STATUS_OK) {
-    Serial.print("Authentication failed: ");
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    mfrc522.PICC_HaltA();       // Reset card state
-    mfrc522.PCD_StopCrypto1();  // Stop encryption on reader
-    return false;
-  } else {
-    Serial.println("Success! Data written to block.");
-    return true;
-  }
+    return authenticateAndWrite(firstNameBlock, data);
 }
 
-// Returns true if successfully written. Returns false if error occurs
-bool writeLastName(char lastName[16]) {
-  MFRC522::StatusCode status = mfrc522.PCD_Authenticate(MFRC522::PICC_CMD_MF_AUTH_KEY_A, lastNameBlock, &key, &(mfrc522.uid));
 
-  if (status != MFRC522::STATUS_OK) {
-    Serial.print("Authentication failed: ");
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    return false;
-  }
-  status = mfrc522.MIFARE_Write(lastNameBlock, lastName, 16);
-  if (status != MFRC522::STATUS_OK) {
-    Serial.print("Authentication failed: ");
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    mfrc522.PICC_HaltA();       // Reset card state
-    mfrc522.PCD_StopCrypto1();  // Stop encryption on reader
-    return false;
-  } else {
-    Serial.println("Success! Data written to block.");
-    return true;
-  }
+bool writeLastName(char lastName[16]) {
+    byte data[16] = {0};
+    memcpy(data, lastName, 16);
+
+    return authenticateAndWrite(lastNameBlock, data);
 }
 
 
 bool writeParkingSpot(int parkingSpot) {
-  MFRC522::StatusCode status = mfrc522.PCD_Authenticate(MFRC522::PICC_CMD_MF_AUTH_KEY_A, parkingSpotBlock, &key, &(mfrc522.uid));
+    byte data[16] = {0};
 
-  if (status != MFRC522::STATUS_OK) {
-    Serial.print("Authentication failed: ");
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    return false;
-  }
-  byte parkingBlock[16];
-  memcpy(parkingBlock, &parkingSpot, 4);
-  status = mfrc522.MIFARE_Write(lastNameBlock, parkingBlock, 16);
-  if (status != MFRC522::STATUS_OK) {
-    Serial.print("Authentication failed: ");
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    mfrc522.PICC_HaltA();       // Reset card state
-    mfrc522.PCD_StopCrypto1();  // Stop encryption on reader
-    return false;
-  } else {
-    Serial.println("Success! Data written to block.");
-    return true;
-  }
-}
-// Returns empty string if error happens while reading.
-String readFirstName() {
-  char buffer[18];
-  byte bufferSize = sizeof(buffer);
+    memcpy(data, &parkingSpot, sizeof(parkingSpot));
 
-  mfrc522.PCD_Authenticate(
-    MFRC522::PICC_CMD_MF_AUTH_KEY_A,
-    firstNameBlock,
-    &key,
-    &(mfrc522.uid)
-);
-  MFRC522::StatusCode status = mfrc522.MIFARE_Read(firstNameBlock, buffer, &bufferSize);
-  if (status != MFRC522::STATUS_OK) {
-    Serial.print("Read failed: ");
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    return "";
-  }
-  // Overwrite index 16 (the first CRC byte) with a null terminator
-  buffer[16] = '\0';
-
-  // Cast to (char*) so String() reads it as text
-  String result = String((char*)buffer);
-
-  // Optional: removes the trailing spaces from "John            "
-  result.trim();
-
-  return result;
+    return authenticateAndWrite(parkingSpotBlock, data);
 }
 
-// Returns empty string if error happens while reading.
-String readLastName() {
-  char buffer[18];
-  byte bufferSize = sizeof(buffer);
-
-  mfrc522.PCD_Authenticate(
-    MFRC522::PICC_CMD_MF_AUTH_KEY_A,
-    lastNameBlock,
-    &key,
-    &(mfrc522.uid)
-);
-  MFRC522::StatusCode status = mfrc522.MIFARE_Read(lastNameBlock, buffer, &bufferSize);
-  if (status != MFRC522::STATUS_OK) {
-    Serial.print("Read failed: ");
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    return "";
-  }
-
-  // Overwrite index 16 (the first CRC byte) with a null terminator
-  buffer[16] = '\0';
-
-  // Cast to (char*) so String() reads it as text
-  String result = String((char*)buffer);
-
-  // Optional: removes the trailing spaces from "John            "
-  result.trim();
-
-  return result;
-}
-
-int getParkingSpot(){
-  char buffer[18];
-  byte bufferSize = sizeof(buffer);
-
-  mfrc522.PCD_Authenticate(
-    MFRC522::PICC_CMD_MF_AUTH_KEY_A,
-    parkingSpotBlock,
-    &key,
-    &(mfrc522.uid)
-);
-
-  MFRC522::StatusCode status = mfrc522.MIFARE_Read(parkingSpotBlock, buffer, &bufferSize);
-  if (status != MFRC522::STATUS_OK) {
-    Serial.print("Read failed: ");
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    return "";
-  }
-
-
-  uint32_t result;
-  //Copy 4 bytes into result
-  memcpy(&result, &buffer[0], 4);
-
-  return (int)result;
-}
-
-uint8_t isCardTapped() {
-  return mfrc522.PICC_IsNewCardPresent() && mfrc522.PICC_ReadCardSerial();
-}
 
 bool writePermitIndex(int permitIndex) {
-  MFRC522::StatusCode status = mfrc522.PCD_Authenticate(MFRC522::PICC_CMD_MF_AUTH_KEY_A, permitIndexBlock, &key, &(mfrc522.uid));
+    byte data[16] = {0};
 
-  if (status != MFRC522::STATUS_OK) {
-    Serial.print("Authentication failed: ");
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    return false;
-  }
-  byte permitBlock[16];
-  memcpy(permitBlock, &permitIndex, 4);
-  status = mfrc522.MIFARE_Write(permitIndexBlock, permitBlock, 16);
-  if (status != MFRC522::STATUS_OK) {
-    Serial.print("Authentication failed: ");
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    mfrc522.PICC_HaltA();
-    mfrc522.PCD_StopCrypto1();
-    return false;
-  } else {
-    Serial.println("Success! Data written to block.");
-    return true;
-  }
+    memcpy(data, &permitIndex, sizeof(permitIndex));
+
+    return authenticateAndWrite(permitIndexBlock, data);
 }
+
+
+// -------------------- READ FUNCTIONS --------------------
+
+String readFirstName() {
+    byte buffer[18];
+
+    authenticateAndRead(firstNameBlock, buffer);
+
+    buffer[16] = '\0';
+
+    String result = String((char*)buffer);
+    result.trim();
+
+    return result;
+}
+
+
+String readLastName() {
+    byte buffer[18];
+
+    authenticateAndRead(lastNameBlock, buffer);
+
+    buffer[16] = '\0';
+
+    String result = String((char*)buffer);
+    result.trim();
+
+    return result;
+}
+
+
+int getParkingSpot() {
+    byte buffer[18];
+
+    authenticateAndRead(parkingSpotBlock, buffer);
+
+    uint32_t result;
+    memcpy(&result, buffer, 4);
+
+    return (int)result;
+}
+
 
 int getPermitIndex() {
-  char buffer[18];
-  byte bufferSize = sizeof(buffer);
-  MFRC522::StatusCode status = mfrc522.PCD_Authenticate(MFRC522::PICC_CMD_MF_AUTH_KEY_A, permitIndexBlock, &key, &(mfrc522.uid));
+    byte buffer[18];
 
-  if (status != MFRC522::STATUS_OK) {
-    Serial.print("Authentication failed: ");
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    return -1;
-  }
+    authenticateAndRead(permitIndexBlock, buffer);
 
-  status = mfrc522.MIFARE_Read(permitIndexBlock, buffer, &bufferSize);
-  if (status != MFRC522::STATUS_OK) {
-    Serial.print("Read failed: ");
-    Serial.println(mfrc522.GetStatusCodeName(status));
-    return -1;
-  }
+    uint32_t result;
+    memcpy(&result, buffer, 4);
 
-  uint32_t result;
-  memcpy(&result, &buffer[0], 4);
-
-  return (int)result;
+    return (int)result;
 }
 
-// pass in the target output. a lot of the time that will just be Serial, but makes it easier to adapt for screens etc. later
+
+// -------------------- CARD DETECTION --------------------
+
+uint8_t isCardTapped() {
+    return mfrc522.PICC_IsNewCardPresent() &&
+           mfrc522.PICC_ReadCardSerial();
+}
+
+
+// -------------------- UTILITY FUNCTIONS --------------------
+
 void printUid(Print& out, const CardUid& uid) {
-  for (uint8_t i = 0; i < uid.size; i++) {
-    out.print(uid.bytes[i] < 0x10 ? " 0" : " ");
-    out.print(uid.bytes[i], HEX);
-  }
+    for (uint8_t i = 0; i < uid.size; i++) {
+        out.print(uid.bytes[i] < 0x10 ? " 0" : " ");
+        out.print(uid.bytes[i], HEX);
+    }
 }
+
 
 void stopRFID() {
-  mfrc522.PICC_HaltA();
-  mfrc522.PCD_StopCrypto1();
+    mfrc522.PICC_HaltA();
+    mfrc522.PCD_StopCrypto1();
 }
