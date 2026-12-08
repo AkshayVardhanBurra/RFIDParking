@@ -4,7 +4,7 @@
 #include <Arduino.h>
 
 // Parking garage configuration
-#define NUM_PARKING_SPOTS 20
+#define NUM_PARKING_SPOTS 255
 #define EMPTY 0
 #define OCCUPIED 1
 
@@ -34,7 +34,6 @@ struct ParkingPermit
 // Initialize SD card and both EDB databases
 Result database_init(uint8_t csPin);
 
-
 // -------- Parking Permit Database -------- //
 
 // Insert a complete parking permit
@@ -46,16 +45,14 @@ Result queryByUuid(ParkingPermit &rfidInput);
 // Update an existing parking permit by UUID
 Result updatePermit(const ParkingPermit &permit);
 
-
 // -------- Parking Garage Database -------- //
 
-// // Read occupancy using the parking spot's record ID
-// Result readParkingSlot(uint16_t spot, uint8_t &out);
+Result initializeParkingGarage();
 
-// // Update parking spot occupancy (0 or 1)
-// Result updateParkingSlot(uint16_t spot, uint8_t state);
+// Update parking spot occupancy (0 or 1)
+Result updateParkingSlot(uint16_t spot, uint8_t state);
 
-// // Find the first available parking spot
-// Result findAvailableParkingSpot(uint16_t &out);
+// Find the first available parking spot
+Result findAvailableParkingSpot(uint16_t &out);
 
 #endif
