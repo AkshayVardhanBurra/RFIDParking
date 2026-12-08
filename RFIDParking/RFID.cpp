@@ -180,10 +180,11 @@ uint8_t isCardTapped() {
 bool writePermitIndex(int permitIndex) {
   MFRC522::StatusCode status = mfrc522.PCD_Authenticate(MFRC522::PICC_CMD_MF_AUTH_KEY_A, permitIndexBlock, &key, &(mfrc522.uid));
 
-  if (status != MFRC522::STATUS_OK) {
+  while (status != MFRC522::STATUS_OK) {
     Serial.print("Authentication failed: ");
     Serial.println(mfrc522.GetStatusCodeName(status));
-    return false;
+    status = mfrc522.PCD_Authenticate(MFRC522::PICC_CMD_MF_AUTH_KEY_A, permitIndexBlock, &key, &(mfrc522.uid));
+  
   }
   byte permitBlock[16];
   memcpy(permitBlock, &permitIndex, 4);
