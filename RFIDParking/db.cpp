@@ -30,9 +30,15 @@ Result queryByUuid(ParkingPermit &rfidInput)
   }
   Serial.println(existing.firstName);
 
-  return memcmp(rfidInput.uuid, existing.uuid, 4) == 0
-             ? Result::SUCCESS
-             : Result::NOT_FOUND;
+  if (memcmp(rfidInput.uuid, existing.uuid, 4) != 0)
+  {
+    return Result::NOT_FOUND;
+  }
+
+  // Hand back the stored record so callers see its persisted state
+  // (e.g. the assigned parking spot) rather than what was read off the card.
+  rfidInput = existing;
+  return Result::SUCCESS;
 }
 
 // Will update a parking permit

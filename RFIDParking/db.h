@@ -7,6 +7,7 @@
 #define NUM_PARKING_SPOTS 255
 #define EMPTY 0
 #define OCCUPIED 1
+#define NO_PARKING_SPOT -1 // ParkingPermit.parkingSpot value when not parked
 
 // Database operation results
 enum class Result : uint8_t
@@ -39,7 +40,8 @@ Result database_init(uint8_t csPin);
 // Insert a complete parking permit
 Result writePermit(ParkingPermit &permit);
 
-// Retrieve a parking permit by UUID
+// Retrieve a parking permit by UUID. On SUCCESS, rfidInput is overwritten
+// with the stored record.
 Result queryByUuid(ParkingPermit &rfidInput);
 
 // Update an existing parking permit by UUID
