@@ -16,6 +16,7 @@
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 
 #include "db.h"
+#include "parking.h"
 
 const char garageFilename[] = "parkinggarage.bin";
 
@@ -132,6 +133,14 @@ void superMode()
     ParkingPermit permit;
     GetScannedPermit(permit);
     if(!shouldRetry){
+        // Re-registering a card frees any spot it was holding; new permits
+        // always start out unparked.
+        ParkingPermit existing = permit;
+        if (queryByUuid(existing) == Result::SUCCESS && hasParkingSpot(existing))
+        {
+            releaseParkingSpot(existing);
+        }
+        permit.parkingSpot = NO_PARKING_SPOT;
         writePermit(permit);
         printParkingPermit(permit);
         Serial.println("WRITING INDEX.....");
@@ -149,6 +158,61 @@ void superMode()
 long lastOpened = 0;
 const long openTime = 3;
 bool opened = false;
+
+void openGate()
+{
+    sendServoCommand(OPEN);
+    Serial.println("GATE IS OPEN");
+    opened = true;
+    lastOpened = millis();
+}
+
+// Authorized scan: assign a spot on the way in, release it on the way out.
+void handleAuthorizedPermit(ParkingPermit &permit)
+{
+    char msg[32];
+
+    if (hasParkingSpot(permit))
+    {
+        int spot = permit.parkingSpot;
+        Result result = releaseParkingSpot(permit);
+        if (result == Result::SUCCESS)
+        {
+            Serial.print(F("Released spot "));
+            Serial.println(spot);
+            snprintf(msg, sizeof(msg), "Goodbye!\nFreed spot %d", spot);
+            displayTextAtOrigin(display, msg);
+            openGate();
+        }
+        else
+        {
+            Serial.println(F("Failed to release parking spot"));
+            displayTextAtOrigin(display, "Error releasing spot");
+        }
+        return;
+    }
+
+    Result result = assignParkingSpot(permit);
+    if (result == Result::SUCCESS)
+    {
+        Serial.print(F("Assigned spot "));
+        Serial.println(permit.parkingSpot);
+        snprintf(msg, sizeof(msg), "Welcome!\nPark in spot %d", permit.parkingSpot);
+        displayTextAtOrigin(display, msg);
+        openGate();
+    }
+    else if (result == Result::FULL)
+    {
+        Serial.println(F("Garage full"));
+        displayTextAtOrigin(display, "Garage full!");
+    }
+    else
+    {
+        Serial.println(F("Failed to assign parking spot"));
+        displayTextAtOrigin(display, "Error assigning spot");
+    }
+}
+
 void regularMode()
 {
 
@@ -173,11 +237,7 @@ void regularMode()
         if (queryByUuid(permit) == Result::SUCCESS)
         {
             Serial.println("authorized");
-            displayTextAtOrigin(display, "Authorized!");
-            sendServoCommand(OPEN);
-            Serial.println("GATE IS OPEN");
-            opened = true;
-            lastOpened = millis();
+            handleAuthorizedPermit(permit);
         }
         else
         {
