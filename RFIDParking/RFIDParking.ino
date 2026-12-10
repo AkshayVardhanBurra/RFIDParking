@@ -20,7 +20,7 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 #include "db.h"
 #include "parking.h"
 
-const char garageFilename[] = "parkinggarage.bin";
+const char garageFilename[] = "garage.bin"; // Arduino SD uses 8.3 filenames.
 
 extern byte firstName[16];
 extern byte lastName[16];
@@ -54,6 +54,7 @@ void setup()
     display.clearDisplay();
     displayTextAtOrigin(display, "Please scan card!");
     Serial.println("Scan a MIFARE 1K card to write data...");
+    Serial.println(F("Send g to print the garage."));
 }
 
 void displayTextAtOrigin(Adafruit_SSD1306 &display, const char *text)
@@ -169,8 +170,9 @@ void superMode()
         permit.parkingSpot = NO_PARKING_SPOT;
         strcpy(permit.firstName, firstName);
         strcpy(permit.lastName, lastName);
-        while(!Serial.available()){
-        
+        Serial.println("Guest? (Y/N)");
+        while (!Serial.available())
+        {
         }
         permit.isGuest = Serial.read() == 'y';
         printParkingPermit(permit);
@@ -271,16 +273,16 @@ void regularMode()
 
     Serial.print("Scanned UID (first 4 bytes): ");
 
-for (int i = 0; i < 4; i++)
-{
-    if (permit.uuid[i] < 0x10)
-        Serial.print("0");
+    for (int i = 0; i < 4; i++)
+    {
+        if (permit.uuid[i] < 0x10)
+            Serial.print("0");
 
-    Serial.print(permit.uuid[i], HEX);
-    Serial.print(" ");
-}
+        Serial.print(permit.uuid[i], HEX);
+        Serial.print(" ");
+    }
 
-Serial.println();
+    Serial.println();
 
     if (memcmp(permit.uuid, ADMIN_UID, 4) == 0)
     {
@@ -328,18 +330,19 @@ Serial.println();
 
 void loop()
 {
+    if (Serial.available() && Serial.read() == 'g')
+    {
+        printParkingGarage();
+    }
 
     // CARD READING LOGIC:
-    
 
-    isGuest = Serial.read() == 'y';
 
     if (isCardTapped())
     {
         Serial.println("THE CARD WAS TAPPED!");
         if (adminMode)
         {
-            Serial.println("In superuser mode:");
             superMode();
         }
         else
