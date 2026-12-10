@@ -30,7 +30,7 @@ void rfid_init() {
 bool authenticateBlock(byte block) {
     MFRC522::StatusCode status;
     int retryCount = 0;
-    while (retryCount <= 20) {
+    while (retryCount <= 4) {
         status = mfrc522.PCD_Authenticate(
             MFRC522::PICC_CMD_MF_AUTH_KEY_A,
             block,

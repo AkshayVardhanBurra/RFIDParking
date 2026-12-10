@@ -170,6 +170,7 @@ void superMode()
         permit.parkingSpot = NO_PARKING_SPOT;
         strcpy(permit.firstName, firstName);
         strcpy(permit.lastName, lastName);
+        Serial.println("Guest? (Y/N)");
         while (!Serial.available())
         {
         }
@@ -336,14 +337,12 @@ void loop()
 
     // CARD READING LOGIC:
 
-    isGuest = Serial.read() == 'y';
 
     if (isCardTapped())
     {
         Serial.println("THE CARD WAS TAPPED!");
         if (adminMode)
         {
-            Serial.println("In superuser mode:");
             superMode();
         }
         else
