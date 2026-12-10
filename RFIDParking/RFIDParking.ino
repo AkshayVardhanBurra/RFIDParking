@@ -25,7 +25,7 @@ const char garageFilename[] = "parkinggarage.bin";
 extern byte firstName[16];
 extern byte lastName[16];
 bool databaseReady = false;
-bool adminMode = true;
+bool adminMode = false;
 
 // i
 
@@ -157,9 +157,14 @@ void superMode()
         strcpy(permit.lastName, lastName);
         printParkingPermit(permit);
         Serial.println("WRITING INDEX.....");
-        writePermitIndex(permit.index);
-        Serial.println("WROTE PERMIT!");
         writePermit(permit);
+        writePermitIndex(permit.index);
+      
+        
+        Serial.println("WROTE PERMIT! HERE IS WHAT I WROTE");
+        ParkingPermit temp;
+        readRecordAt(permit.index, temp);
+        printParkingPermit(permit);
     }else{
         Serial.println("Retry card!");
         shouldRetry = false;
@@ -243,7 +248,7 @@ void regularMode()
     // Fill temporary permit with information from scanned card.
     ParkingPermit permit;
     GetScannedPermit(permit);
-    printParkingPermit(permit);
+    
 
     if(!shouldRetry){
     if (databaseReady)
@@ -254,6 +259,7 @@ void regularMode()
             readRecordAt(permit.index, permit);
             handleAuthorizedPermit(permit);
             permit.timeIn = millis();
+            printParkingPermit(permit);
             writePermit(permit);
         }
         else
