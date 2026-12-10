@@ -20,7 +20,7 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 extern byte firstName[16];
 extern byte lastName[16];
 bool databaseReady = false;
-bool adminMode = false;
+bool adminMode = true;
 
 // i
 
@@ -127,10 +127,13 @@ void superMode()
     GetScannedPermit(permit);
     if(!shouldRetry){
         writePermit(permit);
-        printParkingPermit(permit);
+        
         Serial.println("WRITING INDEX.....");
         writePermitIndex(permit.index);
-        Serial.println("WROTE PERMIT!");
+        Serial.println("WROTE PERMIT! HERE IS WHAT I WROTE");
+        ParkingPermit temp;
+        readRecordAt(permit.index, temp);
+        printParkingPermit(permit);
     }else{
         Serial.println("Retry card!");
         shouldRetry = false;
