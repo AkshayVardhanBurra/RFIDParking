@@ -18,8 +18,8 @@ bool oledReady = false;
 const byte SD_CS = 10, RFID_CS = 53, RFID_RST = 5;
 const byte SPOTS = 4;
 const byte ADMIN_UID[] = {0xDE, 0xAD, 0xBE, 0xEF}; // REPLACE
-const uint32_t BILL_MS = 60000UL; // 1 started minute
-const uint32_t CENTS_PER_UNIT = 100UL; // $1 per started minute
+const uint32_t BILL_MS = 360000UL; // 1 started minute
+const uint32_t CENTS_PER_UNIT = 200UL; // $2 per started minute
 MFRC522 rfid(RFID_CS, RFID_RST);
 
 bool enrolling = false;
