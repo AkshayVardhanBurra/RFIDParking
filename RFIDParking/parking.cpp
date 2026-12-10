@@ -2,7 +2,7 @@
 
 bool hasParkingSpot(const ParkingPermit &permit)
 {
-  return permit.parkingSpot >= 0 && permit.parkingSpot < NUM_PARKING_SPOTS;
+  return permit.parkingSpot >= 1 && permit.parkingSpot < NUM_PARKING_SPOTS;
 }
 
 Result assignParkingSpot(ParkingPermit &permit)

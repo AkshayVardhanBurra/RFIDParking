@@ -7,6 +7,8 @@
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
+#include "db.h"
+#include "backup-sd-db.h"
 
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
@@ -64,20 +66,15 @@ void displayTextAtOrigin(Adafruit_SSD1306 &display, const char* text) {
 void GetScannedPermit(ParkingPermit &permit)
 {
 
-    // writeFirstName(firstName);
+    memset(&permit, 0, sizeof(ParkingPermit));
 
-    // // Write 16 byte data
-    // writeLastName(lastName);
+    memcpy(permit.uuid, mfrc522.uid.uidByte,
+           10);
 
-    String fName = readFirstName();
-    String lName = readLastName();
-    memcpy(permit.uuid, mfrc522.uid.uidByte, 10);
-    fName.toCharArray(permit.firstName, 16);
-    lName.toCharArray(permit.lastName, 16);
     permit.isGuest = false;
-    permit.timeIn = millis();
-    permit.parkingSpot = getParkingSpot();
+    permit.parkingSpot = NO_PARKING_SPOT;
     permit.index = getPermitIndex();
+    
 }
 
 void printParkingPermit(const ParkingPermit &permit)
@@ -132,6 +129,21 @@ void superMode()
 {
     ParkingPermit permit;
     GetScannedPermit(permit);
+        Serial.print(F("UUID:         "));
+    for (uint8_t i = 0; i < sizeof(permit.uuid); i++)
+    {
+        if (permit.uuid[i] < 0x10)
+        {
+            Serial.print('0');
+        }
+        Serial.print(permit.uuid[i], HEX);
+        if (i < sizeof(permit.uuid) - 1)
+        {
+            Serial.print(' ');
+        }
+    }
+    Serial.println();
+    
     if(!shouldRetry){
         // Re-registering a card frees any spot it was holding; new permits
         // always start out unparked.
@@ -141,11 +153,18 @@ void superMode()
             releaseParkingSpot(existing);
         }
         permit.parkingSpot = NO_PARKING_SPOT;
-        writePermit(permit);
+        strcpy(permit.firstName, firstName);
+        strcpy(permit.lastName, lastName);
         printParkingPermit(permit);
         Serial.println("WRITING INDEX.....");
+        writePermit(permit);
         writePermitIndex(permit.index);
-        Serial.println("WROTE PERMIT!");
+      
+        
+        Serial.println("WROTE PERMIT! HERE IS WHAT I WROTE");
+        ParkingPermit temp;
+        readRecordAt(permit.index, temp);
+        printParkingPermit(permit);
     }else{
         Serial.println("Retry card!");
         shouldRetry = false;
@@ -229,7 +248,7 @@ void regularMode()
     // Fill temporary permit with information from scanned card.
     ParkingPermit permit;
     GetScannedPermit(permit);
-    printParkingPermit(permit);
+    
 
     if(!shouldRetry){
     if (databaseReady)
@@ -237,7 +256,11 @@ void regularMode()
         if (queryByUuid(permit) == Result::SUCCESS)
         {
             Serial.println("authorized");
+            readRecordAt(permit.index, permit);
             handleAuthorizedPermit(permit);
+            permit.timeIn = millis();
+            printParkingPermit(permit);
+            writePermit(permit);
         }
         else
         {
