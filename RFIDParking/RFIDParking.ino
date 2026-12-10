@@ -54,13 +54,14 @@ void setup()
     Serial.println("Scan a MIFARE 1K card to write data...");
 }
 
-void displayTextAtOrigin(Adafruit_SSD1306 &display, const char* text) {
-  display.clearDisplay();              // Clear the screen buffer
-  display.setTextSize(1);       // Set text scale (1 = 6x8 pixels per char)
-  display.setCursor(0, 0);             // Set cursor to top-left corner (0, 0)
+void displayTextAtOrigin(Adafruit_SSD1306 &display, const char *text)
+{
+    display.clearDisplay();  // Clear the screen buffer
+    display.setTextSize(1);  // Set text scale (1 = 6x8 pixels per char)
+    display.setCursor(0, 0); // Set cursor to top-left corner (0, 0)
     display.setTextColor(SSD1306_WHITE);
-  display.print(text);                 // Write text to the buffer
-  display.display();                   // Push buffer to the physical OLED screen
+    display.print(text); // Write text to the buffer
+    display.display();   // Push buffer to the physical OLED screen
 }
 
 void GetScannedPermit(ParkingPermit &permit)
@@ -74,7 +75,6 @@ void GetScannedPermit(ParkingPermit &permit)
     permit.isGuest = false;
     permit.parkingSpot = NO_PARKING_SPOT;
     permit.index = getPermitIndex();
-    
 }
 
 void printParkingPermit(const ParkingPermit &permit)
@@ -129,7 +129,7 @@ void superMode()
 {
     ParkingPermit permit;
     GetScannedPermit(permit);
-        Serial.print(F("UUID:         "));
+    Serial.print(F("UUID:         "));
     for (uint8_t i = 0; i < sizeof(permit.uuid); i++)
     {
         if (permit.uuid[i] < 0x10)
@@ -143,8 +143,9 @@ void superMode()
         }
     }
     Serial.println();
-    
-    if(!shouldRetry){
+
+    if (!shouldRetry)
+    {
         // Re-registering a card frees any spot it was holding; new permits
         // always start out unparked.
         ParkingPermit existing = permit;
@@ -159,13 +160,14 @@ void superMode()
         Serial.println("WRITING INDEX.....");
         writePermit(permit);
         writePermitIndex(permit.index);
-      
-        
+
         Serial.println("WROTE PERMIT! HERE IS WHAT I WROTE");
         ParkingPermit temp;
         readRecordAt(permit.index, temp);
         printParkingPermit(permit);
-    }else{
+    }
+    else
+    {
         Serial.println("Retry card!");
         shouldRetry = false;
     }
@@ -248,31 +250,33 @@ void regularMode()
     // Fill temporary permit with information from scanned card.
     ParkingPermit permit;
     GetScannedPermit(permit);
-    
 
-    if(!shouldRetry){
-    if (databaseReady)
+    if (!shouldRetry)
     {
-        if (queryByUuid(permit) == Result::SUCCESS)
+        if (databaseReady)
         {
-            Serial.println("authorized");
-            readRecordAt(permit.index, permit);
-            handleAuthorizedPermit(permit);
-            permit.timeIn = millis();
-            printParkingPermit(permit);
-            writePermit(permit);
+            if (queryByUuid(permit) == Result::SUCCESS)
+            {
+                Serial.println("authorized");
+                readRecordAt(permit.index, permit);
+                handleAuthorizedPermit(permit);
+                permit.timeIn = millis();
+                printParkingPermit(permit);
+                writePermit(permit);
+            }
+            else
+            {
+                Serial.println("unAuthorized");
+                displayTextAtOrigin(display, "Unauthorized!");
+            }
         }
-        else
-        {
-            Serial.println("unAuthorized");
-            displayTextAtOrigin(display, "Unauthorized!");
-        }
-    }}else{
+    }
+    else
+    {
         Serial.println("SHOULD retry!");
         displayTextAtOrigin(display, "Please retry scanning!");
         shouldRetry = false;
     }
-
 
     // Reset rfid card
     mfrc522.PICC_HaltA();
@@ -298,7 +302,8 @@ void loop()
         }
     }
 
-    if(opened && ((millis() - lastOpened) >= (openTime * 1000))){
+    if (opened && ((millis() - lastOpened) >= (openTime * 1000)))
+    {
         sendServoCommand(CLOSED);
         Serial.println("GATE IS CLOSING");
         displayTextAtOrigin(display, "Please scan card!");

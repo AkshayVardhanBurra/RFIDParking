@@ -2,20 +2,23 @@
 
 bool hasParkingSpot(const ParkingPermit &permit)
 {
-  return permit.parkingSpot >= 1 && permit.parkingSpot < NUM_PARKING_SPOTS;
+  return permit.parkingSpot >= 0 && permit.parkingSpot < NUM_PARKING_SPOTS;
 }
 
 Result assignParkingSpot(ParkingPermit &permit)
 {
-  if (hasParkingSpot(permit)) return Result::DUPLICATE;
+  if (hasParkingSpot(permit))
+    return Result::DUPLICATE;
 
   uint16_t spot;
   Result result = findAvailableParkingSpot(spot);
-  if (result != Result::SUCCESS) return result;
+  if (result != Result::SUCCESS)
+    return result;
 
   // Claim the spot first so it can't be handed out twice.
   result = updateParkingSlot(spot, OCCUPIED);
-  if (result != Result::SUCCESS) return result;
+  if (result != Result::SUCCESS)
+    return result;
 
   ParkingPermit updated = permit;
   updated.parkingSpot = spot;
@@ -35,7 +38,8 @@ Result assignParkingSpot(ParkingPermit &permit)
 
 Result releaseParkingSpot(ParkingPermit &permit)
 {
-  if (!hasParkingSpot(permit)) return Result::NOT_FOUND;
+  if (!hasParkingSpot(permit))
+    return Result::NOT_FOUND;
 
   uint16_t spot = permit.parkingSpot;
 
@@ -45,7 +49,8 @@ Result releaseParkingSpot(ParkingPermit &permit)
   updated.parkingSpot = NO_PARKING_SPOT;
 
   Result result = updatePermit(updated);
-  if (result != Result::SUCCESS) return result;
+  if (result != Result::SUCCESS)
+    return result;
 
   permit = updated;
   return updateParkingSlot(spot, EMPTY);
