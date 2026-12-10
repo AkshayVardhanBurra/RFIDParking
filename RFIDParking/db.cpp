@@ -62,6 +62,58 @@ Result initializeParkingGarage()
   return garageReady ? Result::SUCCESS : Result::ERROR;
 }
 
+Result printParkingGarage()
+{
+  File file = openGarageForReading();
+  if (!file)
+  {
+    Serial.print(F("Could not open "));
+    Serial.println(garageFilename);
+    return Result::ERROR;
+  }
+
+  Result result = Result::SUCCESS;
+  if (file.size() != NUM_PARKING_SPOTS)
+  {
+    Serial.print(F("Expected "));
+    Serial.print(NUM_PARKING_SPOTS);
+    Serial.print(F(" garage bytes, found "));
+    Serial.println(file.size());
+    result = Result::ERROR;
+  }
+
+  Serial.println(F("Garage (. empty, X occupied, ? invalid)"));
+  const uint8_t spotsPerRow = 16;
+  for (uint16_t spot = 0; spot < NUM_PARKING_SPOTS; ++spot)
+  {
+    int state = file.read();
+    if (state < 0)
+    {
+      Serial.println();
+      Serial.print(F("Could not read spot "));
+      Serial.println(spot);
+      result = Result::ERROR;
+      break;
+    }
+    if (spot % spotsPerRow == 0)
+    {
+      Serial.print(spot);
+      Serial.print(F(": "));
+    }
+    if (state == EMPTY) Serial.print('.');
+    else if (state == OCCUPIED) Serial.print('X');
+    else
+    {
+      Serial.print('?');
+      result = Result::ERROR;
+    }
+    if ((spot + 1) % spotsPerRow == 0 || spot + 1 == NUM_PARKING_SPOTS)
+      Serial.println();
+  }
+  file.close();
+  return result;
+}
+
 Result updateParkingSlot(uint16_t spot, uint8_t state)
 {
   if (spot >= NUM_PARKING_SPOTS || (state != EMPTY && state != OCCUPIED))

@@ -2,6 +2,7 @@
 
 bool hasParkingSpot(const ParkingPermit &permit)
 {
+  Serial.println("hasParkingSpot(): " + permit.parkingSpot);
   return permit.parkingSpot >= 0 && permit.parkingSpot < NUM_PARKING_SPOTS;
 }
 

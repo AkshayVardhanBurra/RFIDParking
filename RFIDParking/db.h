@@ -51,6 +51,9 @@ Result updatePermit(const ParkingPermit &permit);
 
 Result initializeParkingGarage();
 
+// Print the saved occupancy map to Serial, with the first spot of each row labeled.
+Result printParkingGarage();
+
 // Update parking spot occupancy (0 or 1)
 Result updateParkingSlot(uint16_t spot, uint8_t state);
 
