@@ -26,6 +26,8 @@ extern byte firstName[16];
 extern byte lastName[16];
 bool databaseReady = false;
 bool adminMode = false;
+const byte ADMIN_UID[4] = {0x90, 0x44, 0x4F, 0x12};
+bool isGuest = false;
 
 // i
 
@@ -129,6 +131,17 @@ void superMode()
 {
     ParkingPermit permit;
     GetScannedPermit(permit);
+    if (memcmp(permit.uuid, ADMIN_UID, 4) == 0)
+    {
+        adminMode = false;
+        Serial.println("ADMIN MODE DISABLED");
+        displayTextAtOrigin(display, "Admin Mode Disabled!");
+
+        mfrc522.PICC_HaltA();
+        mfrc522.PCD_StopCrypto1();
+        return;
+    }
+
     Serial.print(F("UUID:         "));
     for (uint8_t i = 0; i < sizeof(permit.uuid); i++)
     {
@@ -156,6 +169,10 @@ void superMode()
         permit.parkingSpot = NO_PARKING_SPOT;
         strcpy(permit.firstName, firstName);
         strcpy(permit.lastName, lastName);
+        while(!Serial.available()){
+        
+        }
+        permit.isGuest = Serial.read() == 'y';
         printParkingPermit(permit);
         Serial.println("WRITING INDEX.....");
         writePermit(permit);
@@ -165,6 +182,7 @@ void superMode()
         ParkingPermit temp;
         readRecordAt(permit.index, temp);
         printParkingPermit(permit);
+        isGuest = false;
     }
     else
     {
@@ -251,6 +269,30 @@ void regularMode()
     ParkingPermit permit;
     GetScannedPermit(permit);
 
+    Serial.print("Scanned UID (first 4 bytes): ");
+
+for (int i = 0; i < 4; i++)
+{
+    if (permit.uuid[i] < 0x10)
+        Serial.print("0");
+
+    Serial.print(permit.uuid[i], HEX);
+    Serial.print(" ");
+}
+
+Serial.println();
+
+    if (memcmp(permit.uuid, ADMIN_UID, 4) == 0)
+    {
+        adminMode = true;
+        Serial.println("ADMIN MODE ENABLED");
+        displayTextAtOrigin(display, "Admin Mode Enabled!");
+
+        mfrc522.PICC_HaltA();
+        mfrc522.PCD_StopCrypto1();
+        return;
+    }
+
     if (!shouldRetry)
     {
         if (databaseReady)
@@ -288,6 +330,10 @@ void loop()
 {
 
     // CARD READING LOGIC:
+    
+
+    isGuest = Serial.read() == 'y';
+
     if (isCardTapped())
     {
         Serial.println("THE CARD WAS TAPPED!");
