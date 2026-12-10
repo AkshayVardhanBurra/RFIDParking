@@ -3,7 +3,7 @@
 #include "backup-sd-db.h"
 
 const int chipSelect = SD_CHIP_SELECT;
-const char* const filename = "cla.bin";
+const char* const filename = "dun.bin";
 
 void appendRecord(ParkingPermit& data) {
   File file = SD.open(filename, FILE_WRITE);

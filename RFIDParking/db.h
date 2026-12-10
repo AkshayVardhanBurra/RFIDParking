@@ -7,7 +7,7 @@
 #define NUM_PARKING_SPOTS 255
 #define EMPTY 0
 #define OCCUPIED 1
-#define NO_PARKING_SPOT -1 // ParkingPermit.parkingSpot value when not parked
+#define NO_PARKING_SPOT 0// ParkingPermit.parkingSpot value when not parked
 
 // Database operation results
 enum class Result : uint8_t
