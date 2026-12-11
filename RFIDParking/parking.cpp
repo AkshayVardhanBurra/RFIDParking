@@ -1,5 +1,15 @@
 #include "parking.h"
 
+uint32_t calculateGuestFeeCents(uint32_t elapsedMillis)
+{
+  // calculate guest fee which is prorated.
+  constexpr uint32_t hourlyRateCents = 500;
+  constexpr uint32_t millisPerHour = 3600000UL;
+  const uint64_t scaledFee = static_cast<uint64_t>(elapsedMillis) * hourlyRateCents;
+
+  return (scaledFee + millisPerHour / 2) / millisPerHour;
+}
+
 bool hasParkingSpot(const ParkingPermit &permit)
 {
   Serial.println("hasParkingSpot(): " + permit.parkingSpot);
@@ -48,6 +58,7 @@ Result releaseParkingSpot(ParkingPermit &permit)
   // an unused OCCUPIED spot rather than one spot assigned to two permits.
   ParkingPermit updated = permit;
   updated.parkingSpot = NO_PARKING_SPOT;
+  updated.timeIn = 0;
 
   Result result = updatePermit(updated);
   if (result != Result::SUCCESS)

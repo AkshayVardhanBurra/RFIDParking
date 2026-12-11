@@ -211,17 +211,32 @@ void openGate()
 // Authorized scan: assign a spot on the way in, release it on the way out.
 void handleAuthorizedPermit(ParkingPermit &permit)
 {
-    char msg[32];
+    char msg[72];
 
     if (hasParkingSpot(permit))
     {
-        int spot = permit.parkingSpot;
+        const int spot = permit.parkingSpot;
+        const uint32_t timeIn = permit.timeIn;
+        const uint32_t timeOut = millis();
         Result result = releaseParkingSpot(permit);
         if (result == Result::SUCCESS)
         {
             Serial.print(F("Released spot "));
             Serial.println(spot);
-            snprintf(msg, sizeof(msg), "Goodbye!\nFreed spot %d", spot);
+            if (permit.isGuest)
+            {
+                const uint32_t elapsedMillis = timeOut - timeIn;
+                const unsigned long seconds = elapsedMillis / 1000;
+                const unsigned long feeCents = calculateGuestFeeCents(elapsedMillis);
+                snprintf(msg, sizeof(msg),
+                         "Goodbye!\nFreed spot %d\nStay: %luh %02lum %02lus\nAmount due $%lu.%02lu",
+                         spot, seconds / 3600, seconds / 60 % 60, seconds % 60,
+                         feeCents / 100, feeCents % 100);
+            }
+            else
+            {
+                snprintf(msg, sizeof(msg), "Goodbye!\nFreed spot %d", spot);
+            }
             displayTextAtOrigin(display, msg);
             openGate();
         }
@@ -302,11 +317,8 @@ void regularMode()
             if (queryByUuid(permit) == Result::SUCCESS)
             {
                 Serial.println("authorized");
-                readRecordAt(permit.index, permit);
                 handleAuthorizedPermit(permit);
-                permit.timeIn = millis();
                 printParkingPermit(permit);
-                writePermit(permit);
             }
             else
             {
