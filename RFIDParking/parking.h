@@ -10,6 +10,9 @@
 // True if the permit currently holds a valid parking spot.
 bool hasParkingSpot(const ParkingPermit &permit);
 
+// Calculates prorated fee for guest parking
+uint32_t calculateGuestFeeCents(uint32_t elapsedMillis);
+
 // Find a free spot, mark it OCCUPIED, and save it (plus timeIn) to the permit.
 // permit must be the stored record (as returned by queryByUuid).
 // Returns FULL if no spot is free, DUPLICATE if the permit already holds one.
