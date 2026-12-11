@@ -1,0 +1,207 @@
+// CSS 427 - Arduino Mega 2560 RFID guest parking demonstration
+// Keep the tested ParkingPermit db.h and db.cpp in this sketch folder.
+#include "db.h"
+#include <SPI.h>
+#include <MFRC522.h>
+#include <string.h>
+
+#define ENABLE_OLED 0          // 1: I2C SSD1306 128x64, address 0x3C
+#define ENABLE_UNO_GATE 0      // 1: Send "OPEN" through Mega Serial3
+#if ENABLE_OLED
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+Adafruit_SSD1306 oled(128, 64, &Wire, -1);
+bool oledReady = false;
+#endif
+
+const byte SD_CS = 10, RFID_CS = 53, RFID_RST = 5;
+const byte SPOTS = 4;
+const byte ADMIN_UID[] = {0xDE, 0xAD, 0xBE, 0xEF}; // REPLACE
+const uint32_t BILL_MS = 360000UL; // 1 started minute
+const uint32_t CENTS_PER_UNIT = 200UL; // $2 per started minute
+MFRC522 rfid(RFID_CS, RFID_RST);
+
+bool enrolling = false;
+uint32_t enrollAt = 0, lastScan = 0;
+uint8_t active[SPOTS + 1][16] = {}; // 0 = free; stores UID key per spot
+uint8_t lastKey[16] = {};
+
+void printFee(uint32_t cents) {
+  Serial.print('$');
+  Serial.print(cents / 100);
+  Serial.print('.');
+  if (cents % 100 < 10) Serial.print('0');
+  Serial.println(cents % 100);
+}
+
+void showScreen(bool checkout, uint16_t spot, uint32_t ms, uint32_t cents) {
+#if ENABLE_OLED
+  if (!oledReady) return;
+  oled.clearDisplay();
+  oled.setTextSize(1);
+  oled.setTextColor(SSD1306_WHITE);
+  oled.setCursor(0, 0);
+  oled.println(checkout ? F("GUEST CHECKOUT") : F("GUEST AUTHORIZED"));
+  if (checkout) {
+    oled.print(F("Time: ")); oled.print(ms / 60000UL);
+    oled.print(F("m ")); oled.print((ms / 1000UL) % 60UL);
+    oled.println(F("s"));
+    oled.print(F("Amount: $")); oled.print(cents / 100);
+    oled.print('.');
+    if (cents % 100 < 10) oled.print('0');
+    oled.println(cents % 100);
+  } else {
+    oled.print(F("Parking spot: ")); oled.println(spot);
+  }
+  oled.display();
+#endif
+}
+
+void openGate() {
+  Serial.println(F("[GATE] Open requested"));
+#if ENABLE_UNO_GATE
+  Serial3.println(F("OPEN")); // Uno firmware must support this command.
+#endif
+}
+
+void getKey(uint8_t key[16]) {
+  memset(key, 0, 16);
+  key[0] = rfid.uid.size;
+  memcpy(key + 1, rfid.uid.uidByte, rfid.uid.size);
+}
+
+bool isAdmin(const uint8_t key[16]) {
+  return key[0] == sizeof(ADMIN_UID) &&
+         memcmp(key + 1, ADMIN_UID, sizeof(ADMIN_UID)) == 0;
+}
+
+void registerGuest(const uint8_t key[16]) {
+  ParkingPermit guest = {};
+  if (permitDB.queryByUuid(key, guest)) {
+    Serial.println(F("Card already registered"));
+    return;
+  }
+  if (!permitDB.isReady()) {
+    Serial.println(F("Database read error"));
+    return;
+  }
+  memcpy(guest.uuid, key, 16);
+  strcpy(guest.firstName, "GUEST");
+  strcpy(guest.lastName, "VISITOR"); // Nonempty: compatible with EDB validation.
+  Serial.println(permitDB.writePermit(guest)
+    ? F("Guest registered. Remove card; scan again to enter.")
+    : F("Guest registration failed"));
+}
+
+void guestScan(ParkingPermit &guest, const uint8_t key[16]) {
+  if (guest.timeIn == 0) { // ENTRY
+    byte spot = 1;
+    while (spot <= SPOTS && active[spot][0] != 0) ++spot;
+    if (spot > SPOTS) { Serial.println(F("GARAGE FULL")); return; }
+
+    guest.timeIn = millis();
+    if (!guest.timeIn) guest.timeIn = 1; // Zero means outside.
+    guest.timeOut = 0;
+    guest.parkingSpot = spot;
+    if (!permitDB.updatePermit(guest)) {
+      Serial.println(F("Entry save failed")); return;
+    }
+    memcpy(active[spot], key, 16);
+    Serial.print(F("ENTRY AUTHORIZED, spot ")); Serial.println(spot);
+    showScreen(false, spot, 0, 0);
+    openGate();
+  } else { // EXIT
+    uint16_t spot = guest.parkingSpot;
+    if (spot < 1 || spot > SPOTS ||
+        memcmp(active[spot], key, 16) != 0) {
+      Serial.println(F("Session invalid after reset; admin recovery required"));
+      return; // millis() timestamps are not valid across resets.
+    }
+
+    uint32_t now = millis(), elapsed = now - guest.timeIn;
+    uint32_t units = elapsed / BILL_MS + (elapsed % BILL_MS != 0);
+    uint32_t feeCents = units * CENTS_PER_UNIT;
+    guest.timeOut = now;
+    guest.timeIn = 0;
+    guest.parkingSpot = 0;
+    if (!permitDB.updatePermit(guest)) {
+      Serial.println(F("Checkout save failed")); return;
+    }
+    memset(active[spot], 0, 16);
+    Serial.print(F("CHECKOUT, parked "));
+    Serial.print(elapsed / 60000UL); Serial.print(F("m "));
+    Serial.print((elapsed / 1000UL) % 60UL); Serial.println(F("s"));
+    Serial.print(F("Amount owed: ")); printFee(feeCents);
+    showScreen(true, 0, elapsed, feeCents);
+    openGate();
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(RFID_CS, OUTPUT); digitalWrite(RFID_CS, HIGH);
+  pinMode(SD_CS, OUTPUT);   digitalWrite(SD_CS, HIGH);
+  SPI.begin();
+  if (!permitDB.begin(SD_CS)) {
+    Serial.println(F("EDB initialization failed"));
+    while (true) {};
+  }
+  rfid.PCD_Init();
+#if ENABLE_OLED
+  Wire.begin();
+  oledReady = oled.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+#endif
+#if ENABLE_UNO_GATE
+  Serial3.begin(9600);
+#endif
+  Serial.println(F("Ready. Scan admin card to register a guest."));
+}
+
+void loop() {
+  if (enrolling && (uint32_t)(millis() - enrollAt) > 30000UL) {
+    enrolling = false;
+    Serial.println(F("Admin registration timed out"));
+  }
+  if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) return;
+
+  // Print real UID to help configure ADMIN_UID.
+  Serial.print(F("UID: "));
+  for (byte i = 0; i < rfid.uid.size; ++i) {
+    if (rfid.uid.uidByte[i] < 16) Serial.print('0');
+    Serial.print(rfid.uid.uidByte[i], HEX); Serial.print(' ');
+  }
+  Serial.println();
+
+  uint8_t key[16] = {};
+  bool valid = rfid.uid.size > 0 && rfid.uid.size <= 15;
+  if (valid) getKey(key);
+  rfid.PICC_HaltA();
+  rfid.PCD_StopCrypto1();
+  digitalWrite(RFID_CS, HIGH); // Deselect RFID for SD/EDB transfers.
+  if (!valid) { Serial.println(F("Unsupported UID length")); return; }
+
+  uint32_t now = millis();
+  if (memcmp(lastKey, key, 16) == 0 && now - lastScan < 1500UL) return;
+  memcpy(lastKey, key, 16);
+  lastScan = now;
+
+  if (isAdmin(key)) {
+    enrolling = !enrolling;
+    enrollAt = now;
+    Serial.println(enrolling ? F("ADMIN: Scan guest card") : F("ADMIN canceled"));
+  } else if (enrolling) {
+    registerGuest(key);
+    enrolling = false;
+  } else {
+    ParkingPermit record = {};
+    if (!permitDB.queryByUuid(key, record)) {
+      Serial.println(permitDB.isReady() ? F("ACCESS DENIED") : F("Database read error"));
+    } else if (strcmp(record.firstName, "GUEST") == 0) {
+      guestScan(record, key);
+    } else {
+      Serial.println(F("REGISTERED PERMIT HOLDER AUTHORIZED"));
+      openGate(); // Permit-holder state machine belongs to your team.
+    }
+  }
+}

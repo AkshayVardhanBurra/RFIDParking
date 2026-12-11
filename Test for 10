@@ -1,0 +1,118 @@
+
+#include "db.h"
+#include <string.h>
+
+const uint8_t testUuid[16] = {
+    0x01, 0x02, 0x03, 0x04,
+    0x05, 0x06, 0x07, 0x08,
+    0x09, 0x0A, 0x0B, 0x0C,
+    0x0D, 0x0E, 0x0F, 0x10
+};
+
+void setup() {
+    Serial.begin(115200);
+    delay(1500);
+
+    // Keep Mega hardware SPI in master mode
+    // D53 is the RFID chip-select pin
+    pinMode(53, OUTPUT);
+    digitalWrite(53, HIGH);
+
+    // SD card uses chip-select pin D10
+    pinMode(10, OUTPUT);
+    digitalWrite(10, HIGH);
+
+    Serial.println("=== CSS427 EDB DATABASE TEST ===");
+    Serial.println("Starting database test...");
+
+    // STEP 1: Initialize database using SD CS = 10
+    if (!permitDB.begin(10)) {
+        Serial.println("FAIL: Database initialization");
+        return;
+    }
+
+    Serial.println("PASS: Database initialized");
+
+    // STEP 2: Create a parking permit
+    ParkingPermit permit = {};
+
+    memcpy(permit.uuid, testUuid, 16);
+    strcpy(permit.firstName, "John");
+    strcpy(permit.lastName, "Smith");
+
+    permit.parkingSpot = 3;
+    permit.timeIn = 1200;
+    permit.timeOut = 0;
+
+    // STEP 3: Write if record doesn't already exist
+    ParkingPermit existing = {};
+
+    if (!permitDB.queryByUuid(testUuid, existing)) {
+
+        if (!permitDB.isReady()) {
+            Serial.println("FAIL: Database read error");
+            return;
+        }
+
+        if (!permitDB.writePermit(permit)) {
+            Serial.println("FAIL: Writing permit");
+            return;
+        }
+
+        Serial.println("PASS: Permit written");
+
+    } else {
+        Serial.println("Permit already exists");
+    }
+
+    // STEP 4: Query database by UUID
+    ParkingPermit result = {};
+
+    if (!permitDB.queryByUuid(testUuid, result)) {
+        Serial.println("FAIL: UUID lookup");
+        return;
+    }
+
+    Serial.println("PASS: UUID found");
+
+    Serial.print("First name: ");
+    Serial.println(result.firstName);
+
+    Serial.print("Last name: ");
+    Serial.println(result.lastName);
+
+    Serial.print("Parking spot: ");
+    Serial.println(result.parkingSpot);
+
+    Serial.print("Time in: ");
+    Serial.println(result.timeIn);
+
+    // STEP 5: Update checkout time
+    result.timeOut = 4800;
+
+    if (!permitDB.updatePermit(result)) {
+        Serial.println("FAIL: Updating record");
+        return;
+    }
+
+    // STEP 6: Verify the update
+    ParkingPermit verified = {};
+
+    if (permitDB.queryByUuid(testUuid, verified) &&
+        verified.timeOut == 4800) {
+
+        Serial.println("PASS: Update verified");
+
+        Serial.print("Time out: ");
+        Serial.println(verified.timeOut);
+
+        Serial.println("=== ALL DATABASE TESTS PASSED ===");
+
+    } else {
+        Serial.println("FAIL: Update verification");
+    }
+}
+
+void loop() {
+    // Database test runs once during setup()
+}
