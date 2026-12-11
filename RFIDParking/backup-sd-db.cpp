@@ -3,7 +3,7 @@
 #include "backup-sd-db.h"
 
 const int chipSelect = SD_CHIP_SELECT;
-const char *const filename = "doom1.bin";
+const char *const filename = "permdb.bin";
 
 void appendRecord(ParkingPermit &data)
 {

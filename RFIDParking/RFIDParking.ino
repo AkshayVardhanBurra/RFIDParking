@@ -20,7 +20,7 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 #include "db.h"
 #include "parking.h"
 
-const char garageFilename[] = "garage.bin"; // Arduino SD uses 8.3 filenames.
+const char garageFilename[] = "plot.bin"; // Arduino SD uses 8.3 filenames.
 
 extern byte firstName[16];
 extern byte lastName[16];
